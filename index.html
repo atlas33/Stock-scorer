@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stock Scorer</title>
-<meta name="claude:search" content="Single-page, adjustable stock scoring tool. The user edits filter thresholds, criteria thresholds, directions and weights, then presses Confirm to rank stocks by a 0-100 score. Dark-themed, mobile-friendly stock screener. A colored bar at the top shows whether the US stock market is open, in pre-market or after-hours, or closed, and the next open time in Turkey time. A label above the ranking shows the data date, source and which values are sample or hand-entered. A gear button opens a settings drawer with an API key field and special tools for loading data and copying settings.">
+<meta name="claude:search" content="Single-page, adjustable stock scoring tool. The user edits filter thresholds, criteria thresholds, directions and weights, then presses Confirm to rank stocks by a 0-100 score. Dark-themed, mobile-friendly stock screener. A colored bar at the top shows whether the US stock market is open, in pre-market or after-hours, or closed, and the next open time in Turkey time. A label above the ranking shows the data date, source and which values are sample or hand-entered. Live price, 200-day average, 30-day volume and RSI can be fetched from Alpaca with the viewer's own keys. A gear button opens a settings drawer with an API key field and special tools for loading data and copying settings.">
 <style>
 :root{
   --bg:#0b0f14; --panel:#121821; --panel2:#18202b; --line:#253041; --text:#e6edf3; --muted:#8b98a9;
@@ -135,6 +135,9 @@ body.setopen .drawer{transform:none;visibility:visible}
 .drawer .btns button{min-height:44px}
 .msg{font-size:12.5px;margin-top:6px;color:var(--muted);min-height:1em}
 .msg.ok{color:var(--good)}.msg.bad{color:var(--warn)}
+.livebar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:14px 0 0}
+.livebar button{min-height:44px}
+.livebar .msg{margin:0;flex:1;min-width:200px}
 @media (max-width:620px){
   .hs,.hc{display:none}
   table{min-width:0;font-size:13px}
@@ -206,6 +209,7 @@ body.setopen .drawer{transform:none;visibility:visible}
     </div>
   </div>
 
+  <div class="livebar"><button type="button" class="small" id="liveBtn">⟳ Refresh live prices (Alpaca)</button><span class="msg" id="liveMsg"></span></div>
   <button id="go">CONFIRM · SORT</button>
 
   <div class="card" id="results" style="display:none">
@@ -522,7 +526,82 @@ function rsiCell(v){
 var SAMPLE_TAG='<span class="tag">sample</span>';
 function isMan(st,k){ return !!(D.meta.sample || (st.man && st.man.indexOf(k)>=0)); }
 // fields that are empty for every stock (not in the source) are shown as sample n/a
-var EMPTY={}; ['price','sma200','vol30','rsi14'].forEach(function(k){ EMPTY[k]=STOCKS.every(function(st){ return st[k]==null; }); });
+var EMPTY={};
+function calcEmpty(){ ['price','sma200','vol30','rsi14'].forEach(function(k){ EMPTY[k]=STOCKS.every(function(st){ return st[k]==null; }); }); }
+calcEmpty();
+
+/* ---------- live market data (Alpaca daily bars) ---------- */
+var LIVE_STORE='hissePuanlayici.live';
+function applyLive(L){
+  STOCKS.forEach(function(st){ var x=L.v[st.t]; if(x){ st.price=x.price; st.sma200=x.sma200; st.vol30=x.vol30; st.rsi14=x.rsi14; } });
+  D.meta.live=L; calcEmpty();
+}
+try{ var L0=JSON.parse(localStorage.getItem(LIVE_STORE)); if(L0 && L0.v && L0.at) applyLive(L0); }catch(e){}
+function rsi14(c){
+  if(c.length<15) return null;
+  var g=0,l=0,i,d;
+  for(i=1;i<=14;i++){ d=c[i]-c[i-1]; if(d>0) g+=d; else l-=d; }
+  g/=14; l/=14;
+  for(i=15;i<c.length;i++){ d=c[i]-c[i-1]; g=(g*13+Math.max(d,0))/14; l=(l*13+Math.max(-d,0))/14; }
+  return l===0 ? 100 : 100-100/(1+g/l);
+}
+function avg(a){ return a.reduce(function(x,y){ return x+y; },0)/a.length; }
+function fetchLive(){
+  var a=null; try{ a=JSON.parse(localStorage.getItem('hissePuanlayici.api')); }catch(e){}
+  if(!a || a.prov!=='alpaca' || !a.key || !a.sec){ var e0=new Error('nokey'); e0.kind='nokey'; return Promise.reject(e0); }
+  var syms=[]; STOCKS.forEach(function(st){ if(syms.indexOf(st.t)<0) syms.push(st.t); });
+  var end=new Date(Date.now()-16*60000).toISOString(), start=new Date(Date.now()-330*86400000).toISOString();
+  function get(feed, token, acc){
+    var url='https://data.alpaca.markets/v2/stocks/bars?symbols='+encodeURIComponent(syms.join(','))+'&timeframe=1Day&start='+start+'&end='+end+'&limit=10000&adjustment=split&feed='+feed+(token?'&page_token='+encodeURIComponent(token):'');
+    return fetch(url,{headers:{'APCA-API-KEY-ID':a.key,'APCA-API-SECRET-KEY':a.sec}}).then(readResp).then(function(x){
+      if(!x.ok){ var e=new Error('http'); e.kind='http'; e.status=x.status; e.body=x.t; throw e; }
+      var b=(x.j&&x.j.bars)||{};
+      for(var k in b) acc[k]=(acc[k]||[]).concat(b[k]);
+      return (x.j && x.j.next_page_token) ? get(feed, x.j.next_page_token, acc) : acc;
+    });
+  }
+  return get('sip',null,{}).then(function(acc){ return {feed:'sip', acc:acc}; }, function(e){
+    if(e.kind==='http' && (e.status===403||e.status===422)) return get('iex',null,{}).then(function(acc){ return {feed:'iex', acc:acc}; });
+    throw e;
+  }).then(function(r){
+    var v={}, miss=[];
+    syms.forEach(function(sy){
+      var bars=(r.acc[sy]||[]).slice().sort(function(p,q){ return p.t<q.t?-1:1; });
+      if(!bars.length){ miss.push(sy); return; }
+      var c=bars.map(function(b){ return b.c; }), vol=bars.map(function(b){ return b.v; });
+      v[sy]={price:c[c.length-1], sma200: c.length>=200 ? avg(c.slice(-200)) : null, vol30: vol.length>=30 ? avg(vol.slice(-30)) : null, rsi14: rsi14(c), last: bars[bars.length-1].t};
+    });
+    if(!Object.keys(v).length){ var e2=new Error('empty'); e2.kind='empty'; throw e2; }
+    var L={at:Date.now(), feed:r.feed, v:v, missing:miss};
+    try{ localStorage.setItem(LIVE_STORE, JSON.stringify(L)); }catch(e){}
+    applyLive(L);
+    return L;
+  });
+}
+function liveSummary(L){
+  var n=Object.keys(L.v).length;
+  return 'Live: '+n+'/'+(n+L.missing.length)+' stocks · '+(L.feed==='sip'?'all US exchanges (SIP), 15-min delayed':'IEX only')+' · '+fmtTR(new Date(L.at))+' Turkey time';
+}
+var liveBusy=false;
+function doLive(){
+  if(liveBusy) return Promise.reject(new Error('busy'));
+  liveBusy=true;
+  var m=document.getElementById('liveMsg'); m.className='msg'; m.textContent='Fetching live data from Alpaca…';
+  return fetchLive().then(function(L){
+    liveBusy=false; m.className='msg ok'; m.textContent=liveSummary(L)+(L.missing.length?' · no data: '+L.missing.join(', '):'');
+    return L;
+  }, function(e){
+    liveBusy=false; m.className='msg bad';
+    if(e.kind==='nokey') m.textContent='No Alpaca keys saved. Open ⚙, choose Alpaca, enter key and secret, press Save.';
+    else if(e.kind==='http' && (e.status===401||e.status===403)) m.textContent='Alpaca refused the keys (HTTP '+e.status+'). Check them in ⚙.';
+    else if(e.kind==='http') m.textContent='Alpaca answered HTTP '+e.status+': '+String(e.body||'').slice(0,140);
+    else if(e.kind==='empty') m.textContent='Alpaca returned no bars for these tickers.';
+    else m.textContent=/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname+' '+document.referrer)
+      ? 'Live data cannot be fetched inside Claude. Use the GitHub Pages copy: atlas33.github.io/Stock-scorer'
+      : 'Could not reach Alpaca (network or browser blocked the request).';
+    throw e;
+  });
+}
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
 /* ---------- data label above ranking ---------- */
@@ -537,7 +616,13 @@ function renderLabel(){
     ? '<span class="tag">sample</span> <b>SAMPLE DATA: these results do not come from real market data.</b><br>'
     : (D.meta.loaded ? '<span class="tag real">loaded data</span> <b>Results come from data you loaded</b> (not checked by this page).<br>'
                      : '<span class="tag real">real data</span> <b>Results come from real source data</b> (hand-compiled web screen).<br>');
-  h += '<b>Data date:</b> '+esc(D.meta.asofLabel||D.meta.asof||'?')+(D.meta.loaded?'':' <span style="color:var(--muted)">(some pages older, see ⚠)</span>')+' · <b>Source:</b> '+esc(D.meta.source)+' · '+STOCKS.length+' stocks';
+  var LV=D.meta.live;
+  if(LV){
+    var nl=Object.keys(LV.v).length;
+    h += '<span class="tag real">live</span> <b>Price, 200-day SMA, 30-day volume, RSI(14):</b> Alpaca '+(LV.feed==='sip'?'(all US exchanges, 15-min delayed)':'(IEX only: volume is a small share of the total, so the 30-day volume filter is not reliable)')+', fetched '+esc(fmtTR(new Date(LV.at)))+' Turkey time · '+nl+' stocks'+(LV.missing.length?' · no data: '+esc(LV.missing.join(', ')):'')+'<br>';
+    h += '<b>Fundamentals</b> (PEG, P/E, P/FCF, ROIC, growth, margins, debt, Piotroski, Altman Z): not live, Alpaca does not provide them. ';
+  }
+  h += '<b>'+(LV?'Fundamentals date':'Data date')+':</b> '+esc(D.meta.asofLabel||D.meta.asof||'?')+(D.meta.loaded?'':' <span style="color:var(--muted)">(some pages older, see ⚠)</span>')+' · <b>Source:</b> '+esc(D.meta.source)+' · '+STOCKS.length+' stocks';
   if(!D.meta.sample){
     if(nMan) h += '<br><span class="tag">sample</span> '+nMan+' hand-entered value'+(nMan>1?'s':'')+' ('+esc(tk.join(', '))+(D.meta.loaded?'':': interest coverage 999 placeholder')+'). Those stocks carry the tag.';
     if(empty.length) h += '<br><span class="tag">sample</span> Not in source for any stock, shown n/a: '+esc(empty.map(function(k){return names[k]||k;}).join(', '))+'. They do not affect score or filters.';
@@ -770,7 +855,15 @@ $('setApply').onclick=function(){
 };
 $('setReset').onclick=function(){ S=defaults(); save(); renderFilters(); renderCrits(); setMsg('setMsg','All thresholds, weights and options are back to defaults.','ok'); };
 
-document.getElementById('go').onclick=render;
+document.getElementById('go').onclick=function(){
+  var a=getApi(), L=D.meta.live;
+  if(a && a.prov==='alpaca' && a.key && a.sec && (!L || Date.now()-L.at>15*60000)) doLive().then(render, render);
+  else render();
+};
+document.getElementById('liveBtn').onclick=function(){
+  doLive().then(function(){ if(document.getElementById('results').style.display!=='none') render(); }, function(){});
+};
+if(D.meta.live) document.getElementById('liveMsg').textContent=liveSummary(D.meta.live);
 document.getElementById('reset').onclick=function(){ S=defaults(); save(); renderCrits(); renderFilters(); };
 document.getElementById('w100').onclick=function(){
   var t=totalW(); if(t<=0) return;
