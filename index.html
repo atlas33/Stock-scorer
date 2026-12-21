@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stock Scorer</title>
+<meta name="claude:search" content="Single-page, adjustable stock scoring tool. The user edits filter thresholds, criteria thresholds, directions and weights, then presses Confirm to rank stocks by a 0-100 score. Dark-themed, mobile-friendly stock screener. A colored bar at the top shows whether the US stock market is open, in pre-market or after-hours, or closed, and the next open time in Turkey time. A label above the ranking shows the data date, source and which values are sample or hand-entered. A gear button opens a settings drawer with an API key field and special tools for loading data and copying settings.">
+<style>
+:root{
+  --bg:#0b0f14; --panel:#121821; --panel2:#18202b; --line:#253041; --text:#e6edf3; --muted:#8b98a9;
+  --accent:#3ddc97; --accent2:#4cc3ff; --warn:#ffb347; --bad:#ff5d6c; --good:#3ddc97;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:980px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:4px 0 2px;letter-spacing:.3px}
+h1 span{color:var(--accent)}
+h2{font-size:16px;margin:0 0 10px;color:var(--accent2);text-transform:uppercase;letter-spacing:.8px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 12px;margin:12px 0}
+.note{font-size:12.5px;color:var(--muted)}
+.note b{color:var(--text)}
+.note ul{margin:6px 0 0;padding-left:18px}
+.note li{margin:2px 0}
+details summary{cursor:pointer;color:var(--accent2);font-size:13.5px;margin-bottom:4px}
+
+/* criteria rows */
+.crit{display:grid;grid-template-columns:28px 1fr;gap:6px 8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.crit:first-of-type{border-top:none}
+.crit.off .fields,.crit.off .cname{opacity:.4}
+.cname{font-weight:600;font-size:14.5px}
+.cname small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.cat{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:6px;margin-left:6px;vertical-align:2px;font-weight:600;letter-spacing:.3px}
+.cat.V{background:#1d3b5a;color:#8fd0ff}.cat.G{background:#1d4a37;color:#7ff0b8}.cat.Q{background:#4a3a1d;color:#ffd28f}.cat.R{background:#4a1d2a;color:#ff9fb0}
+.fields{grid-column:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.f label{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+input[type=number],select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 8px;font-size:16px;font-family:inherit;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 13px) 55%,calc(100% - 8px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:20px}
+input:focus,select:focus{outline:none;border-color:var(--accent2)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);margin:0}
+.wrow{display:flex;align-items:center;gap:6px}
+.wrow input{flex:1}
+.pct{color:var(--muted);font-size:13px}
+
+/* filters */
+.flt{display:grid;grid-template-columns:28px 1fr 74px 110px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.flt:first-of-type{border-top:none}
+.flt.off > :not(:first-child){opacity:.4}
+.flt .nm{font-size:14px;font-weight:600}
+.flt .nm small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.opt{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13.5px}
+.opt label{display:flex;align-items:center;gap:6px}
+.opt select,.opt input{width:auto;min-width:90px}
+
+/* weight meter */
+.wsum{position:sticky;top:0;z-index:5;background:rgba(11,15,20,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0;display:flex;align-items:center;gap:10px;font-size:14px}
+.bar{flex:1;height:8px;background:var(--panel2);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.wsum.bad .bar i{background:var(--warn)}
+.wsum.bad b{color:var(--warn)}
+.wsum b{color:var(--accent);min-width:56px;text-align:right}
+.wmsg{font-size:12px;color:var(--warn)}
+
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+button{font-family:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;font-size:14px}
+button.small{padding:7px 11px;font-size:13px}
+#go{display:block;width:100%;margin:18px 0 6px;padding:18px;font-size:20px;font-weight:700;letter-spacing:1px;background:linear-gradient(90deg,#20b77a,#2aa7e0);color:#04120c;border:none;box-shadow:0 6px 24px rgba(61,220,151,.25)}
+#go:active{transform:scale(.99)}
+
+/* results */
+#results{scroll-margin-top:64px}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0;background:var(--panel)}
+th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3),th:last-child,td:last-child,tr.det td{text-align:left}
+tr.r{cursor:pointer}
+tr.r:hover td{background:#152030}
+tr.fail td{color:#7d8794}
+tr.fail td.tk{text-decoration:line-through;text-decoration-color:var(--bad)}
+td.tk{font-weight:700;color:var(--text)}
+.score{font-weight:800;font-size:15px}
+.pill{display:inline-block;padding:2px 7px;border-radius:7px;font-size:11.5px;font-weight:700}
+.pill.ok{background:#173d2c;color:var(--good)}
+.pill.no{background:#45171f;color:#ff8f9b}
+.warnmark{color:var(--warn);font-weight:700}
+.rsi.ob{color:var(--bad);font-weight:700}
+.rsi.os{color:var(--accent2);font-weight:700}
+.rsi.na{color:var(--muted)}
+.sc{display:inline-block;min-width:30px;padding:1px 4px;border-radius:5px}
+tr.det td{background:#0f151d;white-space:normal;text-align:left;padding:10px 8px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;max-width:calc(100vw - 60px)}
+.dgrid div{background:var(--panel2);border-radius:8px;padding:6px 8px;font-size:12.5px}
+.dgrid div span{display:block;color:var(--muted);font-size:11px}
+.dgrid div.na{opacity:.45}
+.dgrid div.dis{opacity:.45;border:1px dashed var(--line)}
+.legend{font-size:12px;color:var(--muted);margin:8px 0 2px}
+
+/* market status bar */
+.mkt{display:flex;align-items:flex-start;gap:10px;width:100%;margin:0 0 10px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);font-size:14px;text-align:left;background:var(--panel2);color:var(--text)}
+.mkt .dot{width:11px;height:11px;border-radius:50%;flex:none;margin-top:5px;background:var(--muted)}
+.mkt .mt{flex:1}
+.mkt small{display:block;font-size:12px;opacity:.85}
+.mkt.open{background:#10301f;border-color:#1f6b4a;color:#a6f3cc}.mkt.open .dot{background:var(--good);box-shadow:0 0 8px var(--good)}
+.mkt.ext{background:#352610;border-color:#7a5520;color:#ffd08a}.mkt.ext .dot{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.mkt.closed{background:#341318;border-color:#7a2630;color:#ffa9b2}.mkt.closed .dot{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.mkt .nx{display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.15);font-size:13px}
+.mkt.show .nx{display:block}
+/* data label + sample tags */
+.dlabel{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:0 0 10px;font-size:13px;line-height:1.5}
+.dlabel b{color:var(--text)}
+.tag{display:inline-block;font-size:10px;line-height:1.3;padding:1px 5px;border-radius:5px;background:#4a3a1d;color:#ffd28f;font-weight:700;letter-spacing:.3px;margin-left:4px;vertical-align:1px;text-decoration:none}
+.tag.real{background:#173d2c;color:var(--good)}
+.dlabel.smp{border-color:#7a5520}
+/* top row + settings drawer */
+.top{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px}
+.top .mkt{margin:0;flex:1}
+#gear{flex:none;width:46px;height:46px;padding:0;display:grid;place-items:center;border-radius:12px}
+#gear svg{width:24px;height:24px;fill:var(--muted)}
+#gear:hover svg,#gear:focus-visible svg{fill:var(--accent2)}
+button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--panel);border-left:1px solid var(--line);z-index:21;transform:translateX(100%);transition:transform .2s;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom));visibility:hidden}
+body.setopen .shade{display:block}
+body.setopen .drawer{transform:none;visibility:visible}
+@media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+.dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dhead h2{margin:0}
+.drawer section{border-top:1px solid var(--line);padding:12px 0}
+.drawer h3{font-size:14px;margin:0 0 8px;color:var(--accent)}
+.drawer label.fl{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+.drawer input[type=text],.drawer input[type=password],.drawer textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 8px;font-size:16px;font-family:inherit}
+.drawer textarea{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.keyrow{display:flex;gap:6px}.keyrow input{flex:1}
+.drawer .btns button{min-height:44px}
+.msg{font-size:12.5px;margin-top:6px;color:var(--muted);min-height:1em}
+.msg.ok{color:var(--good)}.msg.bad{color:var(--warn)}
+@media (max-width:620px){
+  .hs,.hc{display:none}
+  table{min-width:0;font-size:13px}
+  th,td{padding:8px 4px}
+  td.el{white-space:normal;min-width:70px}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flt{grid-template-columns:28px 1fr 64px 92px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+  <button type="button" class="mkt" id="mkt" aria-expanded="false"><span class="dot"></span><span class="mt"><b id="mktS">US market status</b><small id="mktT">Checking…</small><span class="nx" id="mktN"></span></span></button>
+  <button type="button" id="gear" aria-label="Settings" aria-expanded="false" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13c.04-.33.06-.66.06-1s-.02-.67-.06-1l2.1-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.6-.22l-2.48 1a7.3 7.3 0 0 0-1.73-1l-.38-2.65A.5.5 0 0 0 13.94 2h-4a.5.5 0 0 0-.5.42l-.37 2.65c-.62.25-1.2.59-1.73 1l-2.49-1a.5.5 0 0 0-.6.22l-2 3.46a.5.5 0 0 0 .12.64L4.5 11c-.04.33-.07.67-.07 1s.03.67.07 1l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.12.22.38.3.6.22l2.49-1c.53.41 1.11.75 1.73 1l.37 2.65c.05.24.25.42.5.42h4c.25 0 .45-.18.5-.42l.37-2.65a7.4 7.4 0 0 0 1.73-1l2.49 1c.22.08.48 0 .6-.22l2-3.46a.5.5 0 0 0-.12-.64L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+  </div>
+  <h1>Stock <span>Scorer</span></h1>
+  <div class="sub">Change thresholds, directions and weights, then press <b>CONFIRM</b> at the bottom to rank stocks by score. Settings are saved in this browser.</div>
+
+  <div class="card note" id="datanote"></div>
+
+  <div class="card">
+    <h2>1 · Filters</h2>
+    <div class="note" style="margin-bottom:8px">Stocks that fail these gates are still scored, but are marked “Eliminated” and moved to the bottom.</div>
+    <div id="filters"></div>
+    <div class="opt">
+      <label>If core filter data is missing
+        <select id="missingFilter"><option value="fail">eliminate</option><option value="pass">keep (n/a)</option></select>
+      </label>
+      <div class="note" style="flex-basis:100%">Applies only to the first 7 filters (market cap to Altman Z). The 200-day SMA and 30-day volume filters never eliminate on missing data, whatever this setting.</div>
+      <label>Financials / REITs <select id="exclFin"><option value="1">exclude</option><option value="0">include</option></select></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Scoring criteria</h2>
+    <details class="note" style="margin-bottom:6px">
+      <summary>How is the score calculated?</summary>
+      <ul>
+        <li>If the value passes the threshold, the criterion scores <b>100</b>.</li>
+        <li>The further the value moves to the bad side, the score drops linearly and reaches <b>0</b> at the <b>“0 score”</b> value.</li>
+        <li>Default 0 point: for “lower is better” criteria, twice the threshold (PEG 1.5 → 0 at 3.0, 50 at 2.25). For “higher is better” criteria, 0 (revenue growth 15% → 0 at 0%, 50 at 7.5%). For Piotroski, 3.</li>
+        <li>When you change the threshold, the 0 point moves automatically. If you edit the 0 point by hand, your value is kept for that criterion (↺ returns it to automatic).</li>
+        <li>Total score = weighted average of the enabled criteria. If a stock is missing data for a criterion, that weight is redistributed proportionally. The “Coverage” column shows what share of the weight was computed from real data.</li>
+        <li><b>Score scale</b> option: “Pass threshold = 100” gives full marks to anyone past the threshold, so good stocks cluster above 90. “Threshold = 50” is the scale from earlier screens: 50 at the threshold, 0 at the 0 point, 100 at the same distance on the other side of the threshold (PEG 1.5 → 0 at 3.0, 100 at 0).</li>
+        <li>The calculation runs even if weights don't sum to 100%; weights are read proportionally.</li>
+        <li><b>RSI(14)</b> is shown for information only. It is not part of the score or the filters. Above 70 = overbought, below 30 = oversold.</li>
+      </ul>
+    </details>
+    <div id="crits"></div>
+  </div>
+
+  <div class="wsum" id="wsum"><span>Weight</span><div class="bar"><i id="wbar"></i></div><b id="wval">100%</b></div>
+  <div class="wmsg" id="wmsg"></div>
+
+  <div class="card">
+    <div class="opt" style="border-top:none;margin-top:0;padding-top:0">
+      <label>Score scale
+        <select id="mode"><option value="pass">Pass threshold = 100</option><option value="mid">Threshold = 50 (like earlier screens)</option></select>
+      </label>
+      <label>Max per sector
+        <select id="secMax"><option value="0">unlimited</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select>
+      </label>
+      <label><input type="checkbox" id="showFailed" checked> Show eliminated stocks</label>
+    </div>
+    <div class="btns">
+      <button class="small" id="reset">Reset to defaults</button>
+      <button class="small" id="w100">Scale weights to 100%</button>
+    </div>
+  </div>
+
+  <button id="go">CONFIRM · SORT</button>
+
+  <div class="card" id="results" style="display:none">
+    <h2>Ranking</h2>
+    <div class="dlabel" id="dlabel"></div>
+    <div class="note" id="rsum"></div>
+    <div class="legend">Val = Valuation · Gro = Growth · Qual = Quality · Risk = Debt and dilution. RSI(14) is info only (▲ overbought &gt;70, ▼ oversold &lt;30). Tap a row to see criterion details. ⚠ = stale or suspect data. <span class="tag">sample</span> = value entered by hand or a placeholder, not taken from the source.</div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>#</th><th>Stock</th><th class="hs">Sector</th><th>Score</th><th>Val</th><th>Gro</th><th>Qual</th><th>Risk</th><th>RSI<span class="tag" id="rsiTag" style="display:none">sample</span></th><th class="hc">Coverage</th><th>Filter</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </div>
+
+  <div class="note" style="margin-top:14px">This page is not investment advice. It only ranks stocks by the criteria you choose. Data was compiled by hand from the web and may contain errors. Verify data at the source before trading.</div>
+</div>
+
+<div class="shade" id="shade"></div>
+<aside class="drawer" id="drawer" aria-label="Settings" aria-hidden="true">
+  <div class="dhead"><h2>Settings</h2><button type="button" class="small" id="setClose">Close ✕</button></div>
+
+  <section>
+    <h3>API</h3>
+    <div class="note">The key is saved only in this browser (localStorage). It is not written into the page and other viewers cannot see it. Inside Claude, this page cannot reach outside sites, so the test only works on the GitHub Pages copy or a copy opened on your computer.</div>
+    <label class="fl" for="apiProv">Provider</label>
+    <select id="apiProv"><option value="av">Alpha Vantage</option><option value="fmp">Financial Modeling Prep (FMP)</option><option value="alpaca">Alpaca (key + secret)</option></select>
+    <div class="note" id="apiHint" style="margin-top:6px"></div>
+    <label class="fl" for="apiKey">API key</label>
+    <div class="keyrow"><input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="paste your key"><button type="button" class="small" id="apiShow" aria-label="Show key">Show</button></div>
+    <div id="secRow" style="display:none"><label class="fl" for="apiSec">Secret key (Alpaca only)</label>
+    <div class="keyrow"><input type="password" id="apiSec" autocomplete="off" spellcheck="false" placeholder="paste your secret key"><button type="button" class="small" id="secShow" aria-label="Show secret">Show</button></div></div>
+    <div class="btns"><button type="button" class="small" id="apiSave">Save</button><button type="button" class="small" id="apiDel">Delete</button><button type="button" class="small" id="apiTest">Test connection</button></div>
+    <div class="msg" id="apiMsg"></div>
+  </section>
+
+  <section>
+    <h3>Special · Load data</h3>
+    <div class="note">Paste JSON in this page's format ({"meta":{…},"stocks":[…]}) or CSV with a header row using the field names (t, sec, date, peg, fpe, pfcf, eve, frg, feg, cagr, roic, pio, opm, nde, dil, ic, z, mc, vol, fcf, eps, price, sma200, vol30, rsi14, warn). Loaded data is saved in this browser and replaces the built-in data until you go back.</div>
+    <textarea id="dataIn" spellcheck="false" placeholder="paste JSON or CSV"></textarea>
+    <div class="btns"><button type="button" class="small" id="dataLoad">Load data</button><button type="button" class="small" id="dataBack">Back to built-in data</button></div>
+    <div class="msg" id="dataMsg"></div>
+  </section>
+
+  <section>
+    <h3>Special · Settings backup</h3>
+    <div class="note">Copy your thresholds, weights and options as text, or paste a copied text to restore them.</div>
+    <textarea id="setTxt" spellcheck="false"></textarea>
+    <div class="btns"><button type="button" class="small" id="setCopy">Copy current settings</button><button type="button" class="small" id="setApply">Apply pasted settings</button><button type="button" class="small" id="setReset">Reset all settings</button></div>
+    <div class="msg" id="setMsg"></div>
+  </section>
+</aside>
+
+<script id="data" type="application/json">{"meta": {"title": "2026-12-20 web screen (data dates 31 Oct to 20 Dec 2026)", "source": "stockanalysis.com statistics and financial statement pages; SEC 8-K for MU", "notes": ["Forward revenue and EPS growth: analysts' 3-year annual estimate.", "Revenue CAGR: last fiscal year vs 4 years earlier. Only collected for the first ~18 stocks; blank for the rest (its weight is redistributed).", "Net debt/EBITDA: set to 0 for companies with a net cash position.", "AGX, ANET and GMED have no interest coverage data and hold net cash (effectively no debt). They are set to 999 and pass the filter.", "Dollar daily volume (ADDV) could not be computed (price was not recorded). The filter uses average daily volume in millions of shares instead. Per the screen, all stocks clear the $1M ADDV bar easily.", "Price, 200-day SMA, 30-day average volume and RSI(14) were not in the source screen. Those cells show n/a until the data is refreshed; missing values do not eliminate a stock.", "Stale cached pages: HALO 31 Oct, IESC 14 Nov, ANET 21 Nov, AGX 29 Nov, APP 6 Dec.", "Suspect: MNST EPS 1.10. APP financial statement page is a 2024 cache (no CAGR). WDC CAGR is negative because of the SanDisk spin-off.", "MU data confirmed against SEC 8-K (Q1 FY27 revenue $63.6B).", "This is not a full market screen; it is 31 hand-picked candidates."], "asof": "2026-12-20", "asofLabel": "20 Dec 2026", "sample": false, "manualNote": "Interest coverage 999 for AGX, ANET, GMED is a hand-entered placeholder (no source data, net cash)."}, "stocks": [{"t": "MU", "sec": "Technology (semiconductors)", "date": "2026-12-20", "peg": 0.07, "fpe": 4.2, "pfcf": 10.02, "eve": 5.09, "frg": 33.43, "feg": 36.94, "cagr": 44, "roic": 142.2, "pio": 8, "opm": 79.69, "nde": 0.0, "dil": 1.42, "ic": 4561, "z": 9.62, "mc": 911.73, "vol": 42.958, "fcf": 90.98, "eps": 110.85, "warn": "Data confirmed via SEC 8-K; cycle-peak risk", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "STRL", "sec": "Industrials", "date": "2026-12-12", "peg": 0.29, "fpe": 10.78, "pfcf": 18.54, "eve": 9.64, "frg": 39.02, "feg": 45.65, "cagr": 15.2, "roic": 46.24, "pio": 8, "opm": 18.62, "nde": 0.0, "dil": 0.66, "ic": 55.8, "z": 7.33, "mc": 8.74, "vol": 0.774, "fcf": 0.4713, "eps": 17.82, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "NVDA", "sec": "Technology (semiconductors)", "date": "2026-12-19", "peg": 0.21, "fpe": 9.8, "pfcf": 22.85, "eve": 13.81, "frg": 62.0, "feg": 65.16, "cagr": 68, "roic": 134.17, "pio": 4, "opm": 66.08, "nde": 0.0, "dil": -1.06, "ic": 298, "z": 32.21, "mc": 3400, "vol": 333.495, "fcf": 148.72, "eps": 9.31, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "NEM", "sec": "Materials", "date": "2026-12-19", "peg": 0.51, "fpe": 12.69, "pfcf": 10.87, "eve": 6.01, "frg": 8.78, "feg": 17.43, "cagr": 16.7, "roic": 28.89, "pio": 8, "opm": 55.56, "nde": 0.0, "dil": -3.91, "ic": 107, "z": 4.69, "mc": 109.53, "vol": 7.62, "fcf": 10.07, "eps": 8.59, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "FIX", "sec": "Industrials", "date": "2026-12-19", "peg": 0.41, "fpe": 19.33, "pfcf": 17.42, "eve": 17.9, "frg": 30.69, "feg": 41.29, "cagr": 31, "roic": 100.19, "pio": 6, "opm": 16.78, "nde": 0.0, "dil": -0.73, "ic": 266, "z": 7.27, "mc": 42.52, "vol": 0.506, "fcf": 2.44, "eps": 46.3, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "APP", "sec": "Technology (software)", "date": "2026-12-06", "peg": 0.61, "fpe": 19.67, "pfcf": 26.18, "eve": 21.3, "frg": 32.64, "feg": 33.5, "cagr": null, "roic": 138.04, "pio": 6, "opm": 77.78, "nde": 0.06, "dil": -1.75, "ic": 28.9, "z": 22.99, "mc": 128.38, "vol": 4.819, "fcf": 4.9, "eps": 14.91, "warn": "Stale cache (6 Dec); financial statement page is a 2024 cache, no CAGR", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "IESC", "sec": "Industrials", "date": "2026-11-14", "peg": 0.48, "fpe": 13.54, "pfcf": 29.71, "eve": 11.74, "frg": 30.29, "feg": 28.22, "cagr": 21.7, "roic": 41.01, "pio": 4, "opm": 12.38, "nde": 0.0, "dil": -0.13, "ic": 141, "z": 8.78, "mc": 6.79, "vol": 0.528, "fcf": 0.2284, "eps": 11.26, "warn": "Stale cached page (14 Nov)", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "HALO", "sec": "Healthcare", "date": "2026-10-31", "peg": null, "fpe": 13.15, "pfcf": 18.43, "eve": 15.99, "frg": 18.75, "feg": 42.8, "cagr": 33, "roic": 32.13, "pio": 5, "opm": 56.77, "nde": 1.85, "dil": -4.21, "ic": 46.5, "z": 4.19, "mc": 14.86, "vol": 2.111, "fcf": 0.80622, "eps": 3.38, "warn": "Stale cached page (31 Oct); no PEG", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "BKNG", "sec": "Consumer cyclical", "date": "2026-12-12", "peg": 0.76, "fpe": 13.24, "pfcf": 12.52, "eve": 12.24, "frg": 8.07, "feg": 15.97, "cagr": 25, "roic": 67.1, "pio": 6, "opm": 32.85, "nde": 0.48, "dil": -5.15, "ic": 8.3, "z": 6.7, "mc": 115.62, "vol": 6.361, "fcf": 9.24, "eps": 9.19, "warn": "CAGR inflated by COVID-hit 2021 base", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "AGX", "sec": "Industrials", "date": "2026-11-29", "peg": 1.48, "fpe": 22.54, "pfcf": 7.54, "eve": 16.74, "frg": 26.78, "feg": 24.76, "cagr": 16.7, "roic": 32.93, "pio": 5, "opm": 15.36, "nde": 0.0, "dil": 0.52, "ic": 999, "z": 6.23, "mc": 4.12, "vol": 0.294, "fcf": 0.5457, "eps": 12.66, "warn": "Stale cached page (29 Nov)", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": ["ic"]}, {"t": "EME", "sec": "Industrials", "date": "2026-12-19", "peg": 0.41, "fpe": 17.25, "pfcf": 20.3, "eve": 13.74, "frg": 15.33, "feg": 21.73, "cagr": 14.4, "roic": 40.34, "pio": 5, "opm": 9.88, "nde": 0.0, "dil": -1.96, "ic": 163, "z": 6.2, "mc": 30.09, "vol": 0.374, "fcf": 1.48, "eps": 34.62, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "EOG", "sec": "Energy", "date": "2026-12-13", "peg": 0.62, "fpe": 7.98, "pfcf": 9.83, "eve": 4.68, "frg": 4.09, "feg": 15.1, "cagr": 3.5, "roic": 22.83, "pio": 7, "opm": 35.47, "nde": 0.16, "dil": -3.5, "ic": 38.9, "z": 3.86, "mc": 72.59, "vol": 3.712, "fcf": 7.38, "eps": 15.42, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "PODD", "sec": "Healthcare", "date": "2026-12-13", "peg": 1.0, "fpe": 17.94, "pfcf": 35.97, "eve": 14.14, "frg": 14.98, "feg": 23.35, "cagr": null, "roic": 24.58, "pio": 6, "opm": 18.43, "nde": 0.65, "dil": -3.84, "ic": 9.9, "z": 7.22, "mc": 9.35, "vol": 1.583, "fcf": 0.26, "eps": 6.13, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "NFLX", "sec": "Communication", "date": "2026-12-13", "peg": 0.83, "fpe": 17.28, "pfcf": 22.34, "eve": 16.51, "frg": 11.17, "feg": 21.11, "cagr": 11.1, "roic": 35.92, "pio": 6, "opm": 31.3, "nde": 0.58, "dil": -2.1, "ic": 18.2, "z": 10.77, "mc": 254.14, "vol": 38.589, "fcf": 11.38, "eps": 3.45, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "GOOGL", "sec": "Communication", "date": "2026-12-19", "peg": 1.18, "fpe": 20.55, "pfcf": 175.87, "eve": 18.1, "frg": 24.95, "feg": 20.23, "cagr": null, "roic": 28.73, "pio": 5, "opm": 33.32, "nde": 0.0, "dil": 0.33, "ic": 51, "z": 9.28, "mc": 3470, "vol": 38.444, "fcf": 19.75, "eps": 19.12, "warn": "P/FCF 176: heavy capex depressed FCF", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "META", "sec": "Communication", "date": "2026-12-19", "peg": 1.13, "fpe": 21.92, "pfcf": 63.57, "eve": 15.95, "frg": 23.06, "feg": 12.63, "cagr": null, "roic": 34.46, "pio": 4, "opm": 37.78, "nde": 0.28, "dil": -0.76, "ic": 32.9, "z": 6.44, "mc": 1820, "vol": 15.895, "fcf": 28.65, "eps": 29.33, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "ANET", "sec": "Technology (hardware)", "date": "2026-11-21", "peg": 1.04, "fpe": 29.63, "pfcf": 42.21, "eve": 37.22, "frg": 37.29, "feg": 35.71, "cagr": null, "roic": 239.89, "pio": 6, "opm": 43.83, "nde": 0.0, "dil": -0.14, "ic": 999, "z": 15.85, "mc": 211.77, "vol": 9.119, "fcf": 5.02, "eps": 3.73, "warn": "Stale cached page (21 Nov)", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": ["ic"]}, {"t": "KLAC", "sec": "Technology (semiconductors)", "date": "2026-12-20", "peg": 1.2, "fpe": 24.6, "pfcf": 49.32, "eve": 30.45, "frg": 23.63, "feg": 29.96, "cagr": null, "roic": 75.03, "pio": 7, "opm": 42.64, "nde": 0.19, "dil": -1.12, "ic": 22, "z": 13.6, "mc": 199.12, "vol": 12.999, "fcf": 4.04, "eps": 3.99, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "LRCX", "sec": "Technology (semiconductors)", "date": "2026-12-20", "peg": 0.65, "fpe": 19.2, "pfcf": 37.68, "eve": 23.98, "frg": 27.51, "feg": 34.86, "cagr": 7.8, "roic": 92.32, "pio": 6, "opm": 36.95, "nde": 0.0, "dil": -1.85, "ic": 63.9, "z": 19.57, "mc": 246.31, "vol": 14.126, "fcf": 6.54, "eps": 6.71, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "TSM", "sec": "Technology (semiconductors)", "date": "2026-12-19", "peg": null, "fpe": 17.14, "pfcf": 37.24, "eve": 13.96, "frg": 36.87, "feg": 42.66, "cagr": 24.5, "roic": 64.05, "pio": 7, "opm": 57.96, "nde": 0.0, "dil": 0.01, "ic": 239, "z": 12.97, "mc": 1660, "vol": 16.604, "fcf": 44.71, "eps": 14.72, "warn": "No PEG", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "UBER", "sec": "Industrials (transport)", "date": "2026-12-19", "peg": 0.49, "fpe": 14.64, "pfcf": 11.72, "eve": 16.12, "frg": 13.79, "feg": 30.73, "cagr": 31, "roic": 14.93, "pio": 6, "opm": 12.44, "nde": 0.52, "dil": -2.79, "ic": 14, "z": 3.33, "mc": 122.17, "vol": 23.15, "fcf": 10.42, "eps": 1.68, "warn": "CAGR inflated by COVID-hit 2021 base", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "WDC", "sec": "Technology (hardware)", "date": "2026-12-12", "peg": 0.14, "fpe": 10.55, "pfcf": 26.52, "eve": 17.96, "frg": 40.68, "feg": 70.78, "cagr": -9, "roic": 66.3, "pio": 6, "opm": 40.89, "nde": 0.0, "dil": 5.84, "ic": 50.6, "z": 18.28, "mc": 113.75, "vol": 6.38, "fcf": 4.29, "eps": 25.77, "warn": "CAGR distorted by SanDisk spin-off; dilution 5.8%", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "COP", "sec": "Energy", "date": "2026-12-13", "peg": 0.77, "fpe": 10.77, "pfcf": 13.66, "eve": 5.53, "frg": 3.58, "feg": 18.59, "cagr": null, "roic": 14.46, "pio": 6, "opm": 25.88, "nde": 0.45, "dil": -2.43, "ic": 24.9, "z": 3.28, "mc": 151.78, "vol": 6.555, "fcf": 11.11, "eps": 9.46, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "DECK", "sec": "Consumer cyclical", "date": "2026-12-19", "peg": 1.66, "fpe": 9.66, "pfcf": 9.6, "eve": 6.79, "frg": 5.29, "feg": 10.42, "cagr": null, "roic": 66.5, "pio": 5, "opm": 23.59, "nde": 0.0, "dil": -6.97, "ic": 280, "z": 9, "mc": 10.1, "vol": 4.76, "fcf": 1.05, "eps": 7.57, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "GMED", "sec": "Healthcare", "date": "2026-12-12", "peg": 1.17, "fpe": 15.14, "pfcf": 13.5, "eve": 9.35, "frg": 5.58, "feg": 13.54, "cagr": null, "roic": 13.97, "pio": 7, "opm": 23.76, "nde": 0.0, "dil": -0.58, "ic": 999, "z": 10.86, "mc": 10.35, "vol": 1.391, "fcf": 0.76655, "eps": 4.06, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": ["ic"]}, {"t": "MNST", "sec": "Consumer staples", "date": "2026-12-13", "peg": 2.74, "fpe": 33.84, "pfcf": 43.54, "eve": 26.87, "frg": 12.41, "feg": 13.96, "cagr": null, "roic": 38.15, "pio": 4, "opm": 29.8, "nde": 0.0, "dil": 0.59, "ic": 1360, "z": 26.44, "mc": 83.66, "vol": 11.102, "fcf": 1.92, "eps": 1.1, "warn": "EPS shows 1.10, page may be wrong", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "INTU", "sec": "Technology (software)", "date": "2026-12-12", "peg": 0.78, "fpe": 11.74, "pfcf": 8.08, "eve": 10.49, "frg": 7.62, "feg": 5.51, "cagr": null, "roic": 22.69, "pio": 6, "opm": 29.76, "nde": 0.33, "dil": -3.1, "ic": 24.2, "z": 6.05, "mc": 73.11, "vol": 3.799, "fcf": 9.05, "eps": 17.56, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "VRTX", "sec": "Healthcare", "date": "2026-12-19", "peg": 2.27, "fpe": 27.82, "pfcf": 41.56, "eve": 25.44, "frg": 11.33, "feg": 8.92, "cagr": null, "roic": 24.09, "pio": 4, "opm": 37.79, "nde": 0.0, "dil": -1.01, "ic": 107, "z": 7.8, "mc": 133.1, "vol": 1.489, "fcf": 3.2, "eps": 15.55, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "AMAT", "sec": "Technology (semiconductors)", "date": "2026-12-19", "peg": 0.56, "fpe": 16.94, "pfcf": 41.7, "eve": 21.51, "frg": 22.85, "feg": 29.68, "cagr": 7.5, "roic": 46.19, "pio": 6, "opm": 32.94, "nde": 0.0, "dil": -1.11, "ic": 41.4, "z": 13.92, "mc": 258.38, "vol": 8.48, "fcf": 6.2, "eps": 12.62, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "STX", "sec": "Technology (hardware)", "date": "2026-12-12", "peg": 0.14, "fpe": 10.84, "pfcf": 28.14, "eve": 20.18, "frg": 41.72, "feg": 75.65, "cagr": 1.1, "roic": 105.65, "pio": 8, "opm": 40.49, "nde": 0.24, "dil": 5.01, "ic": 22.8, "z": 13.94, "mc": 116.97, "vol": 4.007, "fcf": 4.16, "eps": 19.07, "warn": "Dilution 5%", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "VST", "sec": "Utilities", "date": "2026-12-13", "peg": 0.39, "fpe": 13.67, "pfcf": 16.33, "eve": 7.83, "frg": 11.82, "feg": 32.73, "cagr": null, "roic": 11.32, "pio": 6, "opm": 23.0, "nde": 2.43, "dil": -1.81, "ic": 4.92, "z": null, "mc": 42.58, "vol": 4.633, "fcf": 2.61, "eps": 7.38, "warn": "No Altman Z data", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}]}</script>
+<script>
+(function(){
+'use strict';
+var D0 = JSON.parse(document.getElementById('data').textContent);
+var DATA_STORE = 'hissePuanlayici.data', API_STORE = 'hissePuanlayici.api';
+function normData(o){
+  if(!o || !Array.isArray(o.stocks)) return null;
+  var st=o.stocks.filter(function(x){ return x && typeof x==='object' && x.t; });
+  if(!st.length) return null;
+  var m=o.meta||{};
+  return {meta:{title:m.title||'Loaded data', source:m.source||'pasted by user', asof:m.asof||'', asofLabel:m.asofLabel||m.asof||'not given', sample:!!m.sample, manualNote:m.manualNote||'', notes:Array.isArray(m.notes)?m.notes:[], loaded:true}, stocks:st};
+}
+var D = D0, CUSTOM = false;
+try { var cd = normData(JSON.parse(localStorage.getItem(DATA_STORE))); if (cd) { D = cd; CUSTOM = true; } } catch(e){}
+var STOCKS = D.stocks;
+
+var CATS = {V:'Valuation',G:'Growth',Q:'Quality',R:'Risk'};
+// key, name, description, category, direction, threshold, weight, unit, auto 0 point
+var CRIT_DEF = [
+ {k:'peg',  n:'PEG',                 d:'P/E ÷ EPS growth',            c:'V', dir:'lt', t:1.5, w:10, u:''},
+ {k:'fpe',  n:'Forward P/E',         d:'Next 12 months',                    c:'V', dir:'lt', t:25,  w:10, u:''},
+ {k:'pfcf', n:'P/FCF',               d:'Price ÷ free cash flow',    c:'V', dir:'lt', t:25,  w:10, u:''},
+ {k:'roic', n:'ROIC',                d:'Return on invested capital',     c:'Q', dir:'gt', t:15,  w:10, u:'%'},
+ {k:'frg',  n:'Fwd revenue growth',  d:'Analyst estimate, annual',        c:'G', dir:'gt', t:15,  w:10, u:'%'},
+ {k:'feg',  n:'Fwd EPS growth',      d:'Analyst estimate, annual',        c:'G', dir:'gt', t:15,  w:10, u:'%'},
+ {k:'cagr', n:'Revenue CAGR 3-5y',   d:'Historical compound annual growth',   c:'G', dir:'gt', t:10,  w:10, u:'%'},
+ {k:'pio',  n:'Piotroski F-Score',   d:'0 to 9',                      c:'Q', dir:'gt', t:7,   w:10, u:'', z:3},
+ {k:'eve',  n:'EV/EBITDA',           d:'Enterprise value ÷ EBITDA',                      c:'V', dir:'lt', t:15,  w:5,  u:''},
+ {k:'opm',  n:'Operating margin',    d:'Operating income ÷ revenue',               c:'Q', dir:'gt', t:15,  w:5,  u:'%'},
+ {k:'nde',  n:'Net debt/EBITDA',     d:'Negative = net cash',            c:'R', dir:'lt', t:2,   w:5,  u:''},
+ {k:'dil',  n:'Dilution',            d:'Annual share count growth',     c:'R', dir:'lt', t:2,   w:5,  u:'%'}
+];
+var FLT_DEF = [
+ {k:'mc',   n:'Market cap',        d:'billion $',     op:'gt', t:2},
+ {k:'vol',  n:'Daily volume',      d:'average, million shares', op:'gt', t:0.2},
+ {k:'eps',  n:'EPS',               d:'$, trailing 12 months', op:'gt', t:0},
+ {k:'fcf',  n:'Free cash flow',    d:'FCF, billion $',op:'gt', t:0},
+ {k:'ic',   n:'Interest coverage', d:'EBITDA ÷ interest', op:'gt', t:3},
+ {k:'nde',  n:'Net debt/EBITDA',   d:'times',         op:'lt', t:3},
+ {k:'z',    n:'Altman Z',          d:'>3 safe, <1.8 risky', op:'gt', t:1.8},
+ {k:'sma',  n:'Price vs 200-day SMA', d:'% above SMA 200 (0 = price > SMA)', op:'gt', t:0, soft:true},
+ {k:'vol30',n:'Avg volume (30-day)', d:'shares', op:'gt', t:50000, soft:true}
+];
+// derived filter values
+function fval(st, k){
+  if (k==='sma') return (st.price!=null && st.sma200) ? (st.price/st.sma200-1)*100 : null;
+  var v=st[k]; return v===undefined ? null : v;
+}
+var STORE = 'hissePuanlayici.v1';
+
+function autoZero(def, t, dir){
+  if (def.z !== undefined && dir === def.dir && t === def.t) return def.z;
+  if (def.k === 'pio' && dir === 'gt') return Math.max(0, t - 4);
+  if (dir === 'lt') { return t > 0 ? t*2 : t + 2; }   // threshold ≤ 0: 2 units on the bad side
+  return t > 0 ? 0 : t - 10;
+}
+
+function defaults(){
+  return {
+    crits: CRIT_DEF.map(function(c){ return {k:c.k, on:true, dir:c.dir, t:c.t, w:c.w, z:autoZero(c,c.t,c.dir), zm:false}; }),
+    flts: FLT_DEF.map(function(f){ return {k:f.k, on:true, op:f.op, t:f.t}; }),
+    missingFilter:'fail', exclFin:'1', secMax:'0', showFailed:true, mode:'pass'
+  };
+}
+var S;
+try { S = JSON.parse(localStorage.getItem(STORE)); } catch(e){ S = null; }
+(function(){
+  var d=defaults();
+  if (!S || !S.crits || !S.flts) { S=d; return; }
+  function merge(list, saved){ return list.map(function(x){ for(var i=0;i<saved.length;i++){ if(saved[i] && saved[i].k===x.k) return saved[i]; } return x; }); }
+  S.crits=merge(d.crits, S.crits); S.flts=merge(d.flts, S.flts);
+  for (var o in d) if (S[o]===undefined) S[o]=d[o];
+})();
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(S)); }catch(e){} }
+
+function el(tag, attrs, html){ var e=document.createElement(tag); if(attrs) for(var a in attrs) e.setAttribute(a, attrs[a]); if(html!==undefined) e.innerHTML=html; return e; }
+function num(v){ var x=parseFloat(String(v).replace(',','.')); return isFinite(x)?x:null; }
+function fmt(v, u){ if(v===null||v===undefined) return '–'; if(Number.isInteger(v) && Math.abs(v)<10000) return v+(u==='%'?'%':''); var a=Math.abs(v); var s=a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2); return (u==='%'? s+'%' : s); }
+
+/* ---------- UI ---------- */
+function renderCrits(){
+  var box=document.getElementById('crits'); box.innerHTML='';
+  CRIT_DEF.forEach(function(def,i){
+    var s=S.crits[i];
+    var row=el('div',{'class':'crit'+(s.on?'':' off')});
+    var cb=el('input',{type:'checkbox'}); cb.checked=s.on;
+    cb.onchange=function(){ s.on=cb.checked; row.classList.toggle('off',!s.on); updW(); save(); };
+    row.appendChild(cb);
+    row.appendChild(el('div',{'class':'cname'}, def.n+'<span class="cat '+def.c+'">'+CATS[def.c]+'</span><small>'+def.d+(def.u?' ('+def.u+')':'')+'</small>'));
+    var f=el('div',{'class':'fields'});
+    // direction
+    var fd=el('div',{'class':'f'},'<label>Direction</label>');
+    var sel=el('select'); sel.innerHTML='<option value="lt">lower is better &lt;</option><option value="gt">higher is better &gt;</option>'; sel.value=s.dir;
+    fd.appendChild(sel); f.appendChild(fd);
+    // threshold
+    var ft=el('div',{'class':'f'},'<label>Threshold'+(def.u?' ('+def.u+')':'')+'</label>');
+    var it=el('input',{type:'number',step:'any',inputmode:'decimal'}); it.value=s.t; ft.appendChild(it); f.appendChild(ft);
+    // zero point
+    var fz=el('div',{'class':'f'},'<label>0 score <span class="zr" style="cursor:pointer;color:var(--accent2)">'+(s.zm?'↺':'')+'</span></label>');
+    var iz=el('input',{type:'number',step:'any',inputmode:'decimal'}); iz.value=s.z; fz.appendChild(iz); f.appendChild(fz);
+    var zr=fz.querySelector('.zr');
+    function reAuto(){ if(!s.zm){ s.z=autoZero(def,s.t,s.dir); iz.value=+s.z.toFixed(4); } zr.textContent=s.zm?'↺':''; }
+    sel.onchange=function(){ s.dir=sel.value; reAuto(); save(); };
+    it.oninput=function(){ var v=num(it.value); if(v!==null){ s.t=v; reAuto(); save(); } };
+    iz.oninput=function(){ var v=num(iz.value); if(v!==null){ s.z=v; s.zm=true; zr.textContent='↺'; save(); } };
+    zr.onclick=function(){ s.zm=false; reAuto(); save(); };
+    // weight
+    var fw=el('div',{'class':'f'},'<label>Weight</label>');
+    var wr=el('div',{'class':'wrow'}); var iw=el('input',{type:'number',step:'1',min:'0',inputmode:'decimal'}); iw.value=s.w;
+    wr.appendChild(iw); wr.appendChild(el('span',{'class':'pct'},'%')); fw.appendChild(wr); f.appendChild(fw);
+    iw.oninput=function(){ var v=num(iw.value); s.w = v===null?0:Math.max(0,v); updW(); save(); };
+    row.appendChild(f);
+    box.appendChild(row);
+  });
+  updW();
+}
+function renderFilters(){
+  var box=document.getElementById('filters'); box.innerHTML='';
+  FLT_DEF.forEach(function(def,i){
+    var s=S.flts[i];
+    var row=el('div',{'class':'flt'+(s.on?'':' off')});
+    var cb=el('input',{type:'checkbox'}); cb.checked=s.on;
+    cb.onchange=function(){ s.on=cb.checked; row.classList.toggle('off',!s.on); save(); };
+    row.appendChild(cb);
+    row.appendChild(el('div',{'class':'nm'}, def.n+'<small>'+def.d+(def.soft?' · missing data = n/a, not eliminated':'')+'</small>'));
+    var sel=el('select'); sel.innerHTML='<option value="gt">&gt;</option><option value="lt">&lt;</option>'; sel.value=s.op;
+    sel.onchange=function(){ s.op=sel.value; save(); };
+    row.appendChild(sel);
+    var it=el('input',{type:'number',step:'any',inputmode:'decimal'}); it.value=s.t;
+    it.oninput=function(){ var v=num(it.value); if(v!==null){ s.t=v; save(); } };
+    row.appendChild(it);
+    box.appendChild(row);
+  });
+  var mf=document.getElementById('missingFilter'); mf.value=S.missingFilter; mf.onchange=function(){S.missingFilter=mf.value;save();};
+  var ef=document.getElementById('exclFin'); ef.value=S.exclFin; ef.onchange=function(){S.exclFin=ef.value;save();};
+  var sm=document.getElementById('secMax'); sm.value=S.secMax; sm.onchange=function(){S.secMax=sm.value;save();};
+  var md=document.getElementById('mode'); md.value=S.mode||'pass'; md.onchange=function(){S.mode=md.value;save();};
+  var sf=document.getElementById('showFailed'); sf.checked=S.showFailed; sf.onchange=function(){S.showFailed=sf.checked;save();};
+}
+function totalW(){ return S.crits.reduce(function(a,s){ return a+(s.on?s.w:0); },0); }
+function updW(){
+  var t=totalW(), box=document.getElementById('wsum');
+  document.getElementById('wval').textContent=(Math.round(t*10)/10)+'%';
+  document.getElementById('wbar').style.width=Math.min(100,t)+'%';
+  var bad=Math.abs(t-100)>0.05;
+  box.classList.toggle('bad',bad);
+  document.getElementById('wmsg').textContent = bad ? (t===0 ? 'No criterion has any weight, so no score can be calculated.' : 'Weights sum to '+(Math.round(t*10)/10)+'%, not 100%. The score is still calculated: weights are used proportionally.') : '';
+}
+
+/* ---------- calculation ---------- */
+function critScore(v, s){
+  if (v===null||v===undefined) return null;
+  var t=s.t, z=s.z;
+  if (S.mode==='mid'){
+    if (z===t) return null;
+    var d = s.dir==='lt' ? (t-v)/(z-t) : (v-t)/(t-z);
+    if ((s.dir==='lt' && z<t) || (s.dir==='gt' && z>t)) return null;
+    return Math.max(0, Math.min(100, 50+50*d));
+  }
+  if (s.dir==='lt'){
+    if (v<=t) return 100;
+    if (z<=t) return 0;
+    return Math.max(0, 100*(z-v)/(z-t));
+  } else {
+    if (v>=t) return 100;
+    if (z>=t) return 0;
+    return Math.max(0, 100*(v-z)/(t-z));
+  }
+}
+function isFin(st){ return /finans|financ|reit|bank|banka|sigorta|insur/i.test(st.sec||''); }
+
+function compute(){
+  var tw=totalW();
+  var rows=STOCKS.map(function(st){
+    var parts=[], wsum=0, wused=0, acc=0, cat={V:[0,0],G:[0,0],Q:[0,0],R:[0,0]};
+    CRIT_DEF.forEach(function(def,i){
+      var s=S.crits[i], v=st[def.k]; if(v===undefined) v=null;
+      var sc = s.on ? critScore(v,s) : null;
+      parts.push({def:def, s:s, v:v, sc:sc});
+      if(!s.on || s.w<=0) return;
+      wsum+=s.w;
+      if(sc===null) return;
+      wused+=s.w; acc+=s.w*sc; cat[def.c][0]+=s.w*sc; cat[def.c][1]+=s.w;
+    });
+    var score = wused>0 ? acc/wused : null;
+    // filters
+    var fails=[];
+    FLT_DEF.forEach(function(def,i){
+      var f=S.flts[i]; if(!f.on) return;
+      var v=fval(st, def.k);
+      if(v===null||v===undefined){ if(S.missingFilter==='fail' && !def.soft) fails.push(def.n+' no data'); return; }
+      var ok = f.op==='gt' ? v>f.t : v<f.t;
+      if(!ok) fails.push(def.n+' '+fmt(v)+(f.op==='gt'?' ≤ ':' ≥ ')+f.t);
+    });
+    if(S.exclFin==='1' && isFin(st)) fails.push('Financials/REIT');
+    var cs={}; for(var c in cat) cs[c]= cat[c][1]>0 ? cat[c][0]/cat[c][1] : null;
+    return {st:st, score:score, cov: wsum>0? wused/wsum : 0, cats:cs, parts:parts, fails:fails, pass:fails.length===0};
+  });
+  rows.sort(function(a,b){
+    if(a.pass!==b.pass) return a.pass?-1:1;
+    return (b.score===null?-1:b.score)-(a.score===null?-1:a.score);
+  });
+  // sector cap
+  var max=parseInt(S.secMax,10), cnt={};
+  if(max>0) rows.forEach(function(r){ if(!r.pass) return; var k=r.st.sec||'?'; cnt[k]=(cnt[k]||0)+1; if(cnt[k]>max) r.capped=true; });
+  if(max>0){ rows.sort(function(a,b){ var ga=a.pass?(a.capped?1:0):2, gb=b.pass?(b.capped?1:0):2; if(ga!==gb) return ga-gb; return (b.score||0)-(a.score||0); }); }
+  return {rows:rows, tw:tw};
+}
+function colr(sc){
+  if(sc===null) return 'color:var(--muted)';
+  var h = Math.round(sc*1.2); // 0 red, 120 green
+  return 'color:hsl('+h+',80%,62%)';
+}
+function render(){
+  var res=compute(), tb=document.getElementById('tbody'); tb.innerHTML='';
+  var rank=0, npass=0, ncap=0;
+  res.rows.forEach(function(r){
+    if(r.pass) npass++;
+    if(r.capped) ncap++;
+    if(!r.pass && !S.showFailed) return;
+    var st=r.st, smp = (D.meta.sample || (st.man && st.man.length)) ? SAMPLE_TAG : '', warn = st.warn ? ' <span class="warnmark" title="'+esc(st.warn)+'">⚠</span>' : '';
+    var rk = (r.pass && !r.capped) ? (++rank) : '–';
+    var tr=el('tr',{'class':'r'+(r.pass?'':' fail')});
+    var c=r.cats;
+    tr.innerHTML='<td>'+rk+'</td><td class="tk">'+esc(st.t)+warn+smp+'</td><td class="hs">'+esc(st.sec||'')+'</td>'+
+      '<td class="score" style="'+colr(r.score)+'">'+(r.score===null?'–':Math.round(r.score))+'</td>'+
+      ['V','G','Q','R'].map(function(k){ return '<td><span class="sc" style="'+colr(c[k])+'">'+(c[k]===null?'–':Math.round(c[k]))+'</span></td>'; }).join('')+
+      '<td>'+rsiCell(st.rsi14)+'</td>'+
+      '<td class="hc">'+Math.round(r.cov*100)+'%</td>'+
+      '<td class="el">'+(r.pass ? (r.capped?'<span class="pill ok" style="background:#3a3217;color:var(--warn)">Capped</span>':'<span class="pill ok">Passed</span>') : '<span class="pill no">Eliminated</span> <span style="font-size:11.5px">'+esc(r.fails.join(', '))+'</span>')+'</td>';
+    var det=el('tr',{'class':'det'}); det.style.display='none';
+    var g='<div class="dgrid">'+r.parts.map(function(p){
+      var cls = !p.s.on ? 'dis' : (p.v===null?'na':'');
+      return '<div class="'+cls+'"><span>'+p.def.n+'</span>'+fmt(p.v,p.def.u)+(isMan(st,p.def.k)?SAMPLE_TAG:'')+' → <b style="'+colr(p.sc)+'">'+(p.sc===null?(p.s.on?'no data':'off'):Math.round(p.sc))+'</b></div>';
+    }).join('')+
+    FLT_DEF.filter(function(d){return ['mc','vol','fcf','eps','ic','z'].indexOf(d.k)>=0;}).map(function(d){
+      return '<div><span>'+d.n+' ('+d.d+')</span>'+fmt(st[d.k])+(isMan(st,d.k)?SAMPLE_TAG:'')+'</div>';
+    }).join('')+
+    [['Price ($)',st.price,'price'],['SMA 200 ($)',st.sma200,'sma200'],['Price vs SMA 200 (%)',fval(st,'sma'),'sma200'],['Avg volume 30d (shares)',st.vol30,'vol30'],['RSI(14), info only',st.rsi14,'rsi14']].map(function(x){
+      var tg=(x[1]==null ? EMPTY[x[2]] : isMan(st,x[2])) ? SAMPLE_TAG : '';
+      return '<div class="'+(x[1]==null?'na':'')+'"><span>'+x[0]+'</span>'+(x[1]==null?'n/a':fmt(x[1]))+tg+'</div>';
+    }).join('')+'</div>'+
+    '<div class="note" style="margin-top:6px">'+esc(st.sec||'')+' · coverage '+Math.round(r.cov*100)+'% · data date: '+esc(st.date||'?')+(st.warn?' · <span class="warnmark">⚠ '+esc(st.warn)+'</span>':'')+'</div>';
+    det.innerHTML='<td colspan="11">'+g+'</td>';
+    tr.onclick=function(){ det.style.display = det.style.display==='none' ? '' : 'none'; };
+    tb.appendChild(tr); tb.appendChild(det);
+  });
+  var t=Math.round(res.tw*10)/10;
+  document.getElementById('rsum').innerHTML = '<b>'+STOCKS.length+'</b> stocks scored · <b>'+npass+'</b> passed filters · <b>'+(STOCKS.length-npass)+'</b> eliminated'+
+    (ncap?' · <b>'+ncap+'</b> hit the sector cap':'')+' · weight total '+t+'%'+(Math.abs(res.tw-100)>0.05?' <span class="warnmark">(used proportionally)</span>':'');
+  renderLabel();
+  var box=document.getElementById('results'); box.style.display='';
+  box.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function rsiCell(v){
+  if(v===null||v===undefined) return '<span class="rsi na">n/a</span>';
+  var r=Math.round(v);
+  if(v>70) return '<span class="rsi ob" title="Overbought">'+r+' ▲</span>';
+  if(v<30) return '<span class="rsi os" title="Oversold">'+r+' ▼</span>';
+  return '<span class="rsi">'+r+'</span>';
+}
+var SAMPLE_TAG='<span class="tag">sample</span>';
+function isMan(st,k){ return !!(D.meta.sample || (st.man && st.man.indexOf(k)>=0)); }
+// fields that are empty for every stock (not in the source) are shown as sample n/a
+var EMPTY={}; ['price','sma200','vol30','rsi14'].forEach(function(k){ EMPTY[k]=STOCKS.every(function(st){ return st[k]==null; }); });
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+/* ---------- data label above ranking ---------- */
+function renderLabel(){
+  var nMan=0, tk=[];
+  STOCKS.forEach(function(st){ if(st.man && st.man.length){ nMan+=st.man.length; tk.push(st.t); } });
+  var empty=Object.keys(EMPTY).filter(function(k){ return EMPTY[k]; });
+  var names={price:'price',sma200:'200-day SMA',vol30:'30-day volume',rsi14:'RSI(14)'};
+  var lb=document.getElementById('dlabel');
+  lb.classList.toggle('smp', !!D.meta.sample);
+  var h = D.meta.sample
+    ? '<span class="tag">sample</span> <b>SAMPLE DATA: these results do not come from real market data.</b><br>'
+    : (D.meta.loaded ? '<span class="tag real">loaded data</span> <b>Results come from data you loaded</b> (not checked by this page).<br>'
+                     : '<span class="tag real">real data</span> <b>Results come from real source data</b> (hand-compiled web screen).<br>');
+  h += '<b>Data date:</b> '+esc(D.meta.asofLabel||D.meta.asof||'?')+(D.meta.loaded?'':' <span style="color:var(--muted)">(some pages older, see ⚠)</span>')+' · <b>Source:</b> '+esc(D.meta.source)+' · '+STOCKS.length+' stocks';
+  if(!D.meta.sample){
+    if(nMan) h += '<br><span class="tag">sample</span> '+nMan+' hand-entered value'+(nMan>1?'s':'')+' ('+esc(tk.join(', '))+(D.meta.loaded?'':': interest coverage 999 placeholder')+'). Those stocks carry the tag.';
+    if(empty.length) h += '<br><span class="tag">sample</span> Not in source for any stock, shown n/a: '+esc(empty.map(function(k){return names[k]||k;}).join(', '))+'. They do not affect score or filters.';
+  }
+  lb.innerHTML=h;
+  document.getElementById('rsiTag').style.display = (D.meta.sample||EMPTY.rsi14) ? '' : 'none';
+}
+
+/* ---------- US market status bar ---------- */
+// NYSE full-day holidays (source: NYSE Group 2026-2028 calendar). Extend this list for 2028 and later.
+var HOL={
+ '2026-01-01':"New Year's Day",'2026-01-19':'Martin Luther King Jr. Day','2026-02-16':"Washington's Birthday",'2026-04-03':'Good Friday',
+ '2026-05-25':'Memorial Day','2026-06-19':'Juneteenth','2026-07-03':'Independence Day (observed)','2026-09-07':'Labor Day',
+ '2026-11-26':'Thanksgiving Day','2026-12-25':'Christmas Day',
+ '2027-01-01':"New Year's Day",'2027-01-18':'Martin Luther King Jr. Day','2027-02-15':"Washington's Birthday",'2027-03-26':'Good Friday',
+ '2027-05-31':'Memorial Day','2027-06-18':'Juneteenth (observed)','2027-07-05':'Independence Day (observed)','2027-09-06':'Labor Day',
+ '2027-11-25':'Thanksgiving Day','2027-12-24':'Christmas Day (observed)'
+};
+// early close 13:00 ET (after-hours then until 17:00 ET)
+var EARLY={'2026-11-27':1,'2026-12-24':1,'2027-11-26':1};
+var HOL_LAST=2027;
+var fET; try{ fET=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',weekday:'short'}); }catch(e){ fET=null; }
+function et(d){
+  var o={}; fET.formatToParts(d).forEach(function(x){ o[x.type]=x.value; });
+  return {ymd:o.year+'-'+o.month+'-'+o.day, y:+o.year, wd:o.weekday, min:(+o.hour%24)*60+(+o.minute), hm:(o.hour==='24'?'00':o.hour)+':'+o.minute};
+}
+function mktState(d){
+  var e=et(d), we=(e.wd==='Sat'||e.wd==='Sun');
+  if(we) return {c:'closed', s:'US market CLOSED', why:'Weekend', e:e};
+  if(HOL[e.ymd]) return {c:'closed', s:'US market CLOSED', why:'Holiday: '+HOL[e.ymd], e:e};
+  var cl=EARLY[e.ymd]?780:960, ah=EARLY[e.ymd]?1020:1200;
+  if(e.min<240) return {c:'closed', s:'US market CLOSED', why:'Overnight, pre-market opens 04:00 ET', e:e};
+  if(e.min<570) return {c:'ext', s:'PRE-MARKET', why:'Extended hours 04:00-09:30 ET', e:e};
+  if(e.min<cl) return {c:'open', s:'US market OPEN', why:'Regular session 09:30-'+(EARLY[e.ymd]?'13:00 ET (early close)':'16:00 ET'), e:e};
+  if(e.min<ah) return {c:'ext', s:'AFTER-HOURS', why:'Extended hours '+(EARLY[e.ymd]?'13:00-17:00':'16:00-20:00')+' ET', e:e};
+  return {c:'closed', s:'US market CLOSED', why:'Session over for today', e:e};
+}
+function nextOpen(d){
+  // walk forward in 5-minute steps (ET offsets are whole hours) to the next 09:30 ET on a trading day
+  var t=Math.floor(d.getTime()/300000)*300000+300000;
+  for(var i=0;i<6000;i++,t+=300000){
+    var e=et(new Date(t));
+    if(e.min===570 && e.wd!=='Sat' && e.wd!=='Sun' && !HOL[e.ymd]) return new Date(t);
+  }
+  return null;
+}
+function fmtTR(d){
+  try{ return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Istanbul',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d); }catch(e){ return d.toString(); }
+}
+function updMkt(){
+  var b=document.getElementById('mkt');
+  if(!fET){ document.getElementById('mktT').textContent='Time zone data not available in this browser.'; return; }
+  var now=new Date(), st=mktState(now);
+  b.classList.remove('open','ext','closed'); b.classList.add(st.c);
+  document.getElementById('mktS').textContent=st.s;
+  var tip=b.classList.contains('show')?'':' · tap for next open (Turkey time)';
+  document.getElementById('mktT').textContent=st.why+' · now '+st.e.hm+' ET'+tip;
+  var n=document.getElementById('mktN');
+  if(b.classList.contains('show')){
+    var no=nextOpen(now), h='';
+    if(no){
+      var mins=Math.round((no-now)/60000), dd=Math.floor(mins/1440), hh=Math.floor(mins%1440/60), mm=mins%60;
+      h='Next open: <b>'+esc(fmtTR(no))+'</b> Turkey time (09:30 ET) · in '+(dd?dd+'d ':'')+hh+'h '+mm+'m';
+    } else h='Next open could not be found.';
+    if(et(no||now).y>HOL_LAST) h+='<br>Holiday list covers '+(HOL_LAST-1)+'-'+HOL_LAST+' only; holidays after that are not checked.';
+    n.innerHTML=h;
+  }
+}
+document.getElementById('mkt').onclick=function(){ var b=this; b.classList.toggle('show'); b.setAttribute('aria-expanded', b.classList.contains('show')); updMkt(); };
+updMkt(); setInterval(updMkt, 30000);
+window.__mkt={state:mktState, next:nextOpen, fmtTR:fmtTR};
+
+/* ---------- data note ---------- */
+(function(){
+  var n=document.getElementById('datanote');
+  var h=(CUSTOM?'<span class="tag">loaded data</span> ':'')+'<b>Data:</b> '+esc(D.meta.title)+(D.meta.manualNote?' · <span class="tag">sample</span> '+esc(D.meta.manualNote):'')+' · '+STOCKS.length+' stocks · source: '+esc(D.meta.source);
+  if(D.meta.notes && D.meta.notes.length){ h+='<details style="margin-top:6px"><summary>Data notes and suspect records</summary><ul>'+D.meta.notes.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></details>'; }
+  n.innerHTML=h;
+})();
+
+/* ---------- settings drawer ---------- */
+function $(i){ return document.getElementById(i); }
+function setMsg(id, t, cls){ var m=$(id); m.textContent=t; m.className='msg'+(cls?' '+cls:''); }
+function openSet(on){
+  document.body.classList.toggle('setopen', on);
+  $('drawer').setAttribute('aria-hidden', on?'false':'true');
+  $('gear').setAttribute('aria-expanded', on?'true':'false');
+  if(on){ loadApi(); $('setTxt').value=''; $('setClose').focus(); } else $('gear').focus();
+}
+$('gear').onclick=function(){ openSet(true); };
+$('setClose').onclick=function(){ openSet(false); };
+$('shade').onclick=function(){ openSet(false); };
+document.addEventListener('keydown', function(e){ if(e.key==='Escape' && document.body.classList.contains('setopen')) openSet(false); });
+
+// API key: localStorage only
+function getApi(){ try{ return JSON.parse(localStorage.getItem(API_STORE))||null; }catch(e){ return null; } }
+function mask(k){ return k.length>4 ? '••••'+k.slice(-4) : '••••'; }
+function loadApi(){
+  var a=getApi();
+  $('apiProv').value = a&&a.prov ? a.prov : 'av';
+  $('apiKey').value = a&&a.key ? a.key : '';
+  $('apiSec').value = a&&a.sec ? a.sec : '';
+  $('apiKey').type='password'; $('apiShow').textContent='Show'; $('apiSec').type='password'; $('secShow').textContent='Show';
+  provUI();
+  setMsg('apiMsg', a&&a.key ? 'Saved key: '+mask(a.key)+' ('+($('apiProv').selectedOptions[0].text)+')' : 'No key saved.');
+}
+var HINT={av:'Alpha Vantage uses one key only (no secret). Keys look like 16 letters and numbers.',
+  fmp:'FMP uses one key only (no secret).',
+  alpaca:'Alpaca gives two values: API Key ID (starts with PK for paper, AK for live) and Secret Key. Enter both. The secret allows trading on your account: keep it private.'};
+function provUI(){
+  var p=$('apiProv').value, k=$('apiKey').value.trim();
+  $('secRow').style.display = p==='alpaca' ? '' : 'none';
+  var h=HINT[p];
+  if(p!=='alpaca' && /^(PK|AK)[A-Z0-9]{8,}$/.test(k)) h+=' Your key starts with '+k.slice(0,2)+': that looks like an Alpaca key. Choose Alpaca and add the secret.';
+  $('apiHint').textContent=h;
+}
+$('apiProv').onchange=provUI; $('apiKey').addEventListener('input',provUI);
+$('secShow').onclick=function(){ var k=$('apiSec'), sh=k.type==='password'; k.type=sh?'text':'password'; this.textContent=sh?'Hide':'Show'; };
+$('apiShow').onclick=function(){ var k=$('apiKey'), sh=k.type==='password'; k.type=sh?'text':'password'; this.textContent=sh?'Hide':'Show'; };
+$('apiSave').onclick=function(){
+  var k=$('apiKey').value.trim();
+  if(!k){ setMsg('apiMsg','Paste a key first.','bad'); return; }
+  var p=$('apiProv').value, sc=$('apiSec').value.trim();
+  if(p==='alpaca' && !sc){ setMsg('apiMsg','Alpaca needs the secret key too.','bad'); return; }
+  try{ localStorage.setItem(API_STORE, JSON.stringify(p==='alpaca'?{prov:p, key:k, sec:sc}:{prov:p, key:k})); setMsg('apiMsg','Saved in this browser: '+mask(k)+(p==='alpaca'?' + secret':''),'ok'); }
+  catch(e){ setMsg('apiMsg','This browser does not allow saving (storage blocked).','bad'); }
+};
+$('apiDel').onclick=function(){ try{ localStorage.removeItem(API_STORE); }catch(e){} $('apiKey').value=''; $('apiSec').value=''; provUI(); setMsg('apiMsg','Key deleted from this browser.','ok'); };
+function readResp(r){ return r.text().then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){} return {ok:r.ok, status:r.status, t:t, j:j}; }); }
+function blocked(){
+  var inClaude=/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname+' '+document.referrer);
+  setMsg('apiMsg', inClaude
+    ? 'Blocked: the Claude page cannot reach outside sites. Your keys are saved in this browser only. Open the GitHub Pages copy to use live data.'
+    : 'Could not reach the provider (network or browser blocked the request). Check your connection and try again.','bad');
+}
+$('apiTest').onclick=function(){
+  var k=$('apiKey').value.trim(), p=$('apiProv').value;
+  if(!k){ setMsg('apiMsg','Paste a key first.','bad'); return; }
+  if(p==='alpaca'){
+    var sc=$('apiSec').value.trim();
+    if(!sc){ setMsg('apiMsg','Alpaca needs the secret key too.','bad'); return; }
+    setMsg('apiMsg','Testing…');
+    fetch('https://data.alpaca.markets/v2/stocks/AAPL/trades/latest?feed=iex',{headers:{'APCA-API-KEY-ID':k,'APCA-API-SECRET-KEY':sc}})
+      .then(readResp)
+      .then(function(x){
+        if(x.ok && x.j && x.j.trade && x.j.trade.p!=null) setMsg('apiMsg','Keys work. AAPL last trade (IEX): $'+x.j.trade.p,'ok');
+        else if(x.status===401||x.status===403) setMsg('apiMsg','Alpaca refused the keys (HTTP '+x.status+'). Check the Key ID and Secret, and that they belong to the same account (paper or live).','bad');
+        else setMsg('apiMsg','Alpaca answered HTTP '+x.status+': '+x.t.slice(0,160),'bad');
+      })
+      .catch(blocked);
+    return;
+  }
+  var url = p==='fmp' ? 'https://financialmodelingprep.com/stable/quote?symbol=AAPL&apikey='+encodeURIComponent(k)
+                      : 'https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=IBM&apikey='+encodeURIComponent(k);
+  setMsg('apiMsg','Testing…');
+  fetch(url).then(readResp).then(function(x){
+    var j=x.j||{};
+    if(!x.j){ setMsg('apiMsg','Provider answered HTTP '+x.status+': '+x.t.slice(0,160),'bad'); return; }
+    var s=JSON.stringify(j);
+    if(p==='av'){
+      if(j['Global Quote'] && j['Global Quote']['05. price']) setMsg('apiMsg','Key works. IBM price: $'+j['Global Quote']['05. price'],'ok');
+      else setMsg('apiMsg','Provider answered but no price: '+s.slice(0,160),'bad');
+    } else {
+      if(Array.isArray(j) && j[0] && j[0].price!=null) setMsg('apiMsg','Key works. AAPL price: $'+j[0].price,'ok');
+      else setMsg('apiMsg','Provider answered but no price: '+s.slice(0,160),'bad');
+    }
+  }).catch(blocked);
+};
+
+// Special: load data
+function parseCSV(txt){
+  var rows=[], row=[], f='', q=false;
+  for(var i=0;i<txt.length;i++){
+    var c=txt[i];
+    if(q){ if(c==='"'){ if(txt[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; continue; }
+    if(c==='"') q=true; else if(c===','||c===';'){ row.push(f); f=''; } else if(c==='\n'){ row.push(f); rows.push(row); row=[]; f=''; } else if(c!=='\r') f+=c;
+  }
+  if(f!==''||row.length){ row.push(f); rows.push(row); }
+  rows=rows.filter(function(r){ return r.some(function(x){ return x.trim()!==''; }); });
+  if(rows.length<2) return null;
+  var hd=rows[0].map(function(h){ h=h.trim().toLowerCase(); return (h==='ticker'||h==='symbol')?'t':h; });
+  var keyMap={}; Object.keys(D0.stocks[0]).forEach(function(k){ keyMap[k.toLowerCase()]=k; });
+  var txtKeys={t:1,sec:1,date:1,warn:1};
+  return {meta:{title:'Pasted CSV', source:'pasted by user'}, stocks: rows.slice(1).map(function(r){
+    var o={};
+    hd.forEach(function(h,j){
+      var k=keyMap[h]||h, v=(r[j]||'').trim();
+      if(k==='man'){ o.man = v ? v.split(/[|\s]+/).filter(Boolean) : []; return; }
+      if(txtKeys[k]) o[k] = v==='' ? null : v;
+      else { var n=parseFloat(v.replace(',','.')); o[k] = (v===''||!isFinite(n)) ? null : n; }
+    });
+    if(o.t) o.t=String(o.t).toUpperCase();
+    return o;
+  })};
+}
+$('dataLoad').onclick=function(){
+  var t=$('dataIn').value.trim(), o=null;
+  if(!t){ setMsg('dataMsg','Paste JSON or CSV first.','bad'); return; }
+  if(t[0]==='{'){ try{ o=JSON.parse(t); }catch(e){ setMsg('dataMsg','JSON could not be read: '+e.message,'bad'); return; } }
+  else o=parseCSV(t);
+  var n=normData(o);
+  if(!n){ setMsg('dataMsg','No stocks found. Each row needs a ticker (t).','bad'); return; }
+  try{ localStorage.setItem(DATA_STORE, JSON.stringify(n)); }catch(e){ setMsg('dataMsg','This browser does not allow saving (storage blocked).','bad'); return; }
+  setMsg('dataMsg','Loaded '+n.stocks.length+' stocks. Reloading…','ok');
+  setTimeout(function(){ location.reload(); }, 400);
+};
+$('dataBack').onclick=function(){
+  try{ localStorage.removeItem(DATA_STORE); }catch(e){}
+  if(!CUSTOM){ setMsg('dataMsg','Already using the built-in data.','ok'); return; }
+  setMsg('dataMsg','Back to built-in data. Reloading…','ok');
+  setTimeout(function(){ location.reload(); }, 400);
+};
+setMsg('dataMsg', CUSTOM ? 'Using loaded data: '+STOCKS.length+' stocks.' : 'Using built-in data ('+STOCKS.length+' stocks).');
+
+// Special: settings backup
+$('setCopy').onclick=function(){
+  var t=JSON.stringify(S); $('setTxt').value=t;
+  try{ navigator.clipboard.writeText(t).then(function(){ setMsg('setMsg','Copied to clipboard.','ok'); }, function(){ setMsg('setMsg','Shown in the box above; copy it from there.','ok'); }); }
+  catch(e){ setMsg('setMsg','Shown in the box above; copy it from there.','ok'); }
+};
+$('setApply').onclick=function(){
+  var o; try{ o=JSON.parse($('setTxt').value); }catch(e){ setMsg('setMsg','Text could not be read as settings.','bad'); return; }
+  if(!o || !Array.isArray(o.crits) || !Array.isArray(o.flts)){ setMsg('setMsg','This is not a settings backup.','bad'); return; }
+  var d=defaults();
+  function merge(list, saved){ return list.map(function(x){ for(var i=0;i<saved.length;i++){ if(saved[i] && saved[i].k===x.k) return saved[i]; } return x; }); }
+  o.crits=merge(d.crits,o.crits); o.flts=merge(d.flts,o.flts);
+  for(var k in d) if(o[k]===undefined) o[k]=d[k];
+  S=o; save(); renderFilters(); renderCrits();
+  setMsg('setMsg','Settings applied.','ok');
+};
+$('setReset').onclick=function(){ S=defaults(); save(); renderFilters(); renderCrits(); setMsg('setMsg','All thresholds, weights and options are back to defaults.','ok'); };
+
+document.getElementById('go').onclick=render;
+document.getElementById('reset').onclick=function(){ S=defaults(); save(); renderCrits(); renderFilters(); };
+document.getElementById('w100').onclick=function(){
+  var t=totalW(); if(t<=0) return;
+  S.crits.forEach(function(s){ if(s.on) s.w=Math.round(s.w*100/t*10)/10; });
+  save(); renderCrits();
+};
+renderFilters(); renderCrits();
+})();
+</script>
+</body>
+</html>
