@@ -203,7 +203,16 @@ body.setopen .drawer{transform:none;visibility:visible}
   </details>
 
   <details class="card fold">
-    <summary><h2>2 · Filters</h2></summary>
+    <summary><h2>2 · Scout</h2><span class="mood" id="scoutTag">not scanned</span></summary>
+    <div class="note" style="margin-bottom:8px">Searches US companies outside your list. It takes company reports from the SEC, adds live Alpaca prices, then applies your own filters and criteria.
+      <b>These scores have no analyst estimates</b> (PEG, forward P/E, forward growth), so do not compare them with the ranking below. Treat the results as names to research. Banks, insurers, REITs and foreign companies that do not file 10-Q reports are not covered.</div>
+    <div class="btns" style="margin:0 0 6px"><button type="button" class="small" id="scoutBtn">Scan the market</button></div>
+    <div class="msg" id="scoutMsg"></div>
+    <div class="tblwrap" id="scoutBox"></div>
+  </details>
+
+  <details class="card fold">
+    <summary><h2>3 · Filters</h2></summary>
     <div class="note" style="margin-bottom:8px">Stocks that fail these gates are still scored, but are marked “Eliminated” and moved to the bottom.</div>
     <div id="filters"></div>
     <div class="opt">
@@ -216,7 +225,7 @@ body.setopen .drawer{transform:none;visibility:visible}
   </details>
 
   <details class="card fold">
-    <summary><h2>3 · Scoring criteria</h2></summary>
+    <summary><h2>4 · Scoring criteria</h2></summary>
     <details class="note" style="margin-bottom:6px">
       <summary>How is the score calculated?</summary>
       <ul>
@@ -238,10 +247,18 @@ body.setopen .drawer{transform:none;visibility:visible}
   </details>
 
   <details class="card fold">
-    <summary><h2>4 · Risk</h2></summary>
+    <summary><h2>5 · Risk</h2></summary>
     <div class="note" style="margin-bottom:8px">Limits that decide how much of each stock to hold. They build the “Position plan” under the ranking. Nothing is bought or sold by this page.</div>
     <div id="risk"></div>
     <div class="note" style="margin-top:8px">Earnings dates are not in the data yet. Check the next earnings date yourself before buying.</div>
+  </details>
+
+  <details class="card fold">
+    <summary><h2>6 · Log</h2><span class="mood" id="logTag">empty</span></summary>
+    <div class="note" style="margin-bottom:8px">Every CONFIRM saves that day's top stocks (one record per day, the last one wins). Later you can see whether the picks beat the S&amp;P 500. The log is saved only in this browser.</div>
+    <div class="tblwrap" id="logBox"></div>
+    <div class="btns"><button type="button" class="small" id="logCopy">Copy log (CSV)</button><button type="button" class="small" id="logClear">Clear log</button></div>
+    <div class="msg" id="logMsg"></div>
   </details>
 
   <div class="wsum" id="wsum"><span>Weight</span><div class="bar"><i id="wbar"></i></div><b id="wval">100%</b></div>
@@ -277,13 +294,6 @@ body.setopen .drawer{transform:none;visibility:visible}
     <div class="tblwrap" id="planBox"></div>
   </div>
 
-  <details class="card fold">
-    <summary><h2>5 · Log</h2><span class="mood" id="logTag">empty</span></summary>
-    <div class="note" style="margin-bottom:8px">Every CONFIRM saves that day's top stocks (one record per day, the last one wins). Later you can see whether the picks beat the S&amp;P 500. The log is saved only in this browser.</div>
-    <div class="tblwrap" id="logBox"></div>
-    <div class="btns"><button type="button" class="small" id="logCopy">Copy log (CSV)</button><button type="button" class="small" id="logClear">Clear log</button></div>
-    <div class="msg" id="logMsg"></div>
-  </details>
 
   <div class="note" style="margin-top:14px">This page is not investment advice. It only ranks stocks by the criteria you choose. Data was compiled by hand from the web and may contain errors. Verify data at the source before trading.</div>
 </div>
@@ -546,8 +556,9 @@ function critScore(v, s){
 function isFin(st){ return /finans|financ|reit|bank|banka|sigorta|insur/i.test(st.sec||''); }
 
 function compute(){
-  var tw=totalW();
-  var rows=STOCKS.map(function(st){
+  return {rows:rankRows(STOCKS.map(scoreStock)), tw:totalW()};
+}
+function scoreStock(st){
     var parts=[], wsum=0, wused=0, acc=0, cat={V:[0,0],G:[0,0],Q:[0,0],M:[0,0]};
     CRIT_DEF.forEach(function(def,i){
       var s=S.crits[i], v=st[def.k]; if(v===undefined) v=null;
@@ -576,7 +587,9 @@ function compute(){
     });
     var cs={}; for(var c in cat) cs[c]= cat[c][1]>0 ? cat[c][0]/cat[c][1] : null;
     return {st:st, score:score, cov: wsum>0? wused/wsum : 0, cats:cs, parts:parts, flags:flags, fails:fails, pass:fails.length===0};
-  });
+}
+// sort, then move stocks over the sector cap below the others
+function rankRows(rows){
   rows.sort(function(a,b){
     if(a.pass!==b.pass) return a.pass?-1:1;
     return (b.score===null?-1:b.score)-(a.score===null?-1:a.score);
@@ -585,7 +598,7 @@ function compute(){
   var max=parseInt(S.secMax,10), cnt={};
   if(max>0) rows.forEach(function(r){ if(!r.pass) return; var k=secGroup(r.st); if(k==='?') return; cnt[k]=(cnt[k]||0)+1; if(cnt[k]>max) r.capped=true; });
   if(max>0){ rows.sort(function(a,b){ var ga=a.pass?(a.capped?1:0):2, gb=b.pass?(b.capped?1:0):2; if(ga!==gb) return ga-gb; return (b.score||0)-(a.score||0); }); }
-  return {rows:rows, tw:tw};
+  return rows;
 }
 function colr(sc){
   if(sc===null) return 'color:var(--muted)';
@@ -794,16 +807,10 @@ function marketMood(acc){
   var n=ck.filter(function(x){ return x.ok; }).length;
   return {mood: ck[0].ok && n>=3 ? 'on' : n<=1 ? 'off' : 'mid', checks:ck, spy:last, day:spy[spy.length-1].t.slice(0,10)};
 }
-function fetchLive(){
-  var a=null; try{ a=JSON.parse(localStorage.getItem('hissePuanlayici.api')); }catch(e){}
-  if(!a || a.prov!=='alpaca' || !a.key || !a.sec){ var e0=new Error('nokey'); e0.kind='nokey'; return Promise.reject(e0); }
-  var syms=[]; STOCKS.forEach(function(st){ if(syms.indexOf(st.t)<0) syms.push(st.t); });
-  // market funds, plus logged stocks that are no longer in the list
-  var extra=[]; ['SPY'].concat(SECT).forEach(function(k){ if(syms.indexOf(k)<0) extra.push(k); });
-  getLog().forEach(function(e){ e.top.forEach(function(x){ if(syms.indexOf(x.t)<0 && extra.indexOf(x.t)<0) extra.push(x.t); }); });
-  var end=new Date(Date.now()-16*60000).toISOString(), start=new Date(Date.now()-400*86400000).toISOString();
+// daily bars for many symbols: all US exchanges (SIP) first, IEX when the account does not allow SIP
+function getBars(a, syms, start, end, adj, frame){
   function get(feed, token, acc){
-    var url='https://data.alpaca.markets/v2/stocks/bars?symbols='+encodeURIComponent(syms.concat(extra).join(','))+'&timeframe=1Day&start='+start+'&end='+end+'&limit=10000&adjustment=split&feed='+feed+(token?'&page_token='+encodeURIComponent(token):'');
+    var url='https://data.alpaca.markets/v2/stocks/bars?symbols='+encodeURIComponent(syms.join(','))+'&timeframe='+(frame||'1Day')+'&start='+start+'&end='+end+'&limit=10000&adjustment='+adj+'&feed='+feed+(token?'&page_token='+encodeURIComponent(token):'');
     return fetch(url,{headers:{'APCA-API-KEY-ID':a.key,'APCA-API-SECRET-KEY':a.sec}}).then(readResp).then(function(x){
       if(!x.ok){ var e=new Error('http'); e.kind='http'; e.status=x.status; e.body=x.t; throw e; }
       var b=(x.j&&x.j.bars)||{};
@@ -814,17 +821,130 @@ function fetchLive(){
   return get('sip',null,{}).then(function(acc){ return {feed:'sip', acc:acc}; }, function(e){
     if(e.kind==='http' && (e.status===403||e.status===422)) return get('iex',null,{}).then(function(acc){ return {feed:'iex', acc:acc}; });
     throw e;
-  }).then(function(r){
+  });
+}
+function alpacaKeys(){
+  var a=null; try{ a=JSON.parse(localStorage.getItem('hissePuanlayici.api')); }catch(e){}
+  if(!a || a.prov!=='alpaca' || !a.key || !a.sec){ var e0=new Error('nokey'); e0.kind='nokey'; throw e0; }
+  return a;
+}
+function liveError(e){
+  if(e.kind==='nokey') return 'No Alpaca keys saved. Open ⚙, choose Alpaca, enter key and secret, press Save.';
+  if(e.kind==='text') return e.message;
+  if(e.kind==='http' && (e.status===401||e.status===403)) return 'Alpaca refused the keys (HTTP '+e.status+'). Check them in ⚙.';
+  if(e.kind==='http' && e.status===429) return 'Alpaca says too many requests. Wait a minute and try again.';
+  if(e.kind==='http') return 'Alpaca answered HTTP '+e.status+': '+String(e.body||'').slice(0,140);
+  if(e.kind==='empty') return 'Alpaca returned no bars for these tickers.';
+  return /claude\.ai|claudeusercontent|anthropic/i.test(location.hostname+' '+document.referrer)
+    ? 'Live data cannot be fetched inside Claude. Use the GitHub Pages copy: atlas33.github.io/Stock-scorer'
+    : 'Could not reach Alpaca (network or browser blocked the request).';
+}
+// everything the page derives from one stock's daily bars; m6 and m12 are SPY's returns
+function barStats(bars, m6, m12){
+  var c=closes(bars), vol=bars.map(function(b){ return b.v; }), r6=ret(c,126), r12=ret(c,252);
+  var e6= r6!==null && m6!==null ? r6-m6 : null, e12= r12!==null && m12!==null ? r12-m12 : null;
+  return {price:c[c.length-1], sma200: c.length>=200 ? avg(c.slice(-200)) : null, vol30: vol.length>=30 ? avg(vol.slice(-30)) : null, rsi14: rsi14(c), adx14: adx14(bars),
+    rs6:e6, rs12:e12, rs: e6!==null && e12!==null ? (e6+e12)/2 : e6, last: bars[bars.length-1].t};
+}
+
+/* ---------- scout: SEC company reports + live prices ---------- */
+var SCOUT_STORE='hissePuanlayici.scout', SCOUT_DEEP=80;
+// turn one SEC row and a price into the page's stock format; amounts in the file are in millions
+function fromSec(u, price, asof, split){
+  var sh=u.sh*(split||1), cap=price*sh, debt=u.debt, net, st={t:u.t, name:u.n, sec:u.sec, date:asof, peg:null, fpe:null, frg:null, feg:null, man:[]};
+  // no debt and no interest anywhere in the report: count as debt-free
+  if(debt===null && u.ic===null) debt=0;
+  net = debt===null ? null : debt-(u.cash||0);
+  st.mc=cap/1000; st.fcf=u.fcf/1000; st.eps=u.ni/sh; st.pfcf=cap/u.fcf; st.pe=cap/u.ni;
+  st.eve = u.ebitda>0 && net!==null && cap+net>0 ? (cap+net)/u.ebitda : null;
+  st.nde = net===null ? null : net<=0 ? 0 : u.ebitda>0 ? net/u.ebitda : null;
+  st.z = u.z0!==null && u.tl ? u.z0+0.6*cap/u.tl : null;
+  ['roic','cagr','pio','opm','dil','ic'].forEach(function(k){ st[k]=u[k]; });
+  st.price=price;
+  // profit far above operating earnings usually means a one-off gain, for example a tax benefit or a sale
+  st.gain = u.ebitda!==null && u.ni>u.ebitda;
+  st.cx = !!u.cx;
+  return st;
+}
+function byTime(b){ return b.sort(function(p,q){ return p.t<q.t?-1:1; }); }
+// A stock split after the report changes the share count. Raw next to split-adjusted prices shows its size.
+function splitSince(adj, raw, filed){
+  var m={}; (raw||[]).forEach(function(b){ m[b.t.slice(0,10)]=b.c; });
+  for(var i=0;i<adj.length;i++){ var d=adj[i].t.slice(0,10); if(d>=filed && m[d]){ var f=m[d]/adj[i].c; return Math.abs(f-1)>0.02 ? f : 1; } }
+  return 1;
+}
+function scan(say){
+  var a=alpacaKeys(), day=86400000, now=Date.now(), end=new Date(now-16*60000).toISOString(), U, by={}, fac={};
+  function iso(d){ return new Date(now-d*day).toISOString(); }
+  say('Loading company reports…');
+  function load(url){ return fetch(url,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
+  // the weekly update is pushed by a workflow, which does not rebuild GitHub Pages: read the repository copy first
+  return load('https://raw.githubusercontent.com/atlas33/Stock-scorer/main/data/universe.json').catch(function(){ return load('data/universe.json'); }).catch(function(){
+    var e=new Error('The company report file could not be loaded. The scan works on the GitHub Pages copy: atlas33.github.io/Stock-scorer'); e.kind='text'; throw e;
+  }).then(function(j){
+    U=j; var have={}; STOCKS.forEach(function(st){ have[st.t]=1; });
+    var list=U.stocks.filter(function(u){ return !have[u.t]; }), px={}, i=0;
+    list.forEach(function(u){ by[u.t]=u; });
+    function next(){
+      if(i>=list.length) return px;
+      say('Getting prices: '+i+' of '+list.length+'…');
+      var part=list.slice(i,i+200).map(function(u){ return u.t; }); i+=200;
+      return Promise.all([getBars(a, part, iso(215), end, 'split', '1Week'), getBars(a, part, iso(215), end, 'raw', '1Week')]).then(function(R){
+        for(var k in R[0].acc){ var b=byTime(R[0].acc[k]); if(b.length && by[k]){ px[k]=b[b.length-1].c; fac[k]=splitSince(b, R[1].acc[k], by[k].filed); } }
+        return next();
+      });
+    }
+    return next();
+  }).then(function(px){
+    var n=Object.keys(px).length;
+    if(!n){ var e=new Error('empty'); e.kind='empty'; throw e; }
+    var first=Object.keys(px).filter(function(t){ return by[t]; }).map(function(t){ return scoreStock(fromSec(by[t], px[t], U.asof, fac[t])); }).filter(function(r){ return r.pass && r.score!==null; });
+    first.sort(function(p,q){ return q.score-p.score; });
+    var top=first.slice(0,SCOUT_DEEP).map(function(r){ return r.st.t; });
+    if(!top.length) return {at:now, asof:U.asof, n:n, passed:0, rows:[]};
+    say('Checking price trends for the best '+top.length+'…');
+    return Promise.all([getBars(a, top.concat('SPY'), iso(400), end, 'split'), getBars(a, top, iso(400), end, 'raw')]).then(function(R){
+      var A=R[0].acc, B=R[1].acc, k; for(k in A) byTime(A[k]);
+      var sp=closes(A.SPY||[]), m6=ret(sp,126), m12=ret(sp,252);
+      var rows=top.filter(function(t){ return A[t] && A[t].length; }).map(function(t){
+        var x=barStats(A[t],m6,m12);
+        var st=fromSec(by[t], x.price, U.asof, splitSince(A[t], B[t], by[t].filed)); ['price','sma200','vol30','rsi14','adx14','rs','rs6','rs12'].forEach(function(q){ st[q]=x[q]; });
+        if(R[0].feed==='iex') st.vol30=null;
+        return scoreStock(st);
+      });
+      rows=rankRows(rows).filter(function(r){ return r.pass; });
+      return {at:now, asof:U.asof, n:n, passed:first.length, rows:rows.filter(function(r){ return !r.capped; }).slice(0,20).map(function(r){
+        var s=r.st; return {t:s.t, n:s.name, sec:s.sec, s:r.score, cov:r.cov, mc:s.mc, pe:s.pe, pfcf:s.pfcf, eve:s.eve, roic:s.roic, cagr:s.cagr, pio:s.pio, rs:s.rs, fl:r.flags.filter(function(f){ return f.bad; }).map(function(f){ return f.def.s; }).concat(s.gain?['one-off profit']:[], s.cx?['older capex']:[])};
+      })};
+    });
+  });
+}
+function renderScout(){
+  var x=null; try{ x=JSON.parse(localStorage.getItem(SCOUT_STORE)); }catch(e){}
+  if(!x || !Array.isArray(x.rows)) return;
+  document.getElementById('scoutTag').textContent=x.rows.length+' found';
+  var box=document.getElementById('scoutBox');
+  var h='<div class="note" style="margin:6px 0"><b>'+x.n+'</b> companies priced · <b>'+x.passed+'</b> passed the company filters · scanned '+esc(fmtTR(new Date(x.at)))+' Turkey time · SEC reports collected '+esc(x.asof)+'. The sector cap from Risk applies.</div>';
+  function f(v,u,d){ return v===null||v===undefined?'n/a':v.toFixed(d===undefined?1:d)+(u||''); }
+  box.innerHTML=h+(x.rows.length?'<table class="mini"><thead><tr><th>Stock</th><th>Score</th><th>P/E</th><th>P/FCF</th><th>ROIC</th><th>vs S&amp;P</th></tr></thead><tbody>'+x.rows.map(function(r){
+    return '<tr><td style="white-space:normal"><b>'+esc(r.t)+'</b> <span style="color:var(--muted);font-size:11.5px">'+esc(r.n)+' · '+esc(r.sec)+' · $'+r.mc.toFixed(1)+'B · coverage '+Math.round(r.cov*100)+'%</span>'+(r.fl.length?' <span class="warnmark" style="font-size:11.5px">⚑ '+esc(r.fl.join(', '))+'</span>':'')+'</td><td class="score" style="'+colr(r.s)+'">'+Math.round(r.s)+'</td><td>'+f(r.pe)+'</td><td>'+f(r.pfcf)+'</td><td>'+f(r.roic,'%',0)+'</td><td>'+(r.rs===null?'n/a':pctCell(r.rs))+'</td></tr>';
+  }).join('')+'</tbody></table><div class="note" style="margin-top:6px">P/E uses past profit. “One-off profit” = net profit is higher than EBITDA, so P/E looks too low. “Older capex” = free cash flow uses the last annual investment figure. vs S&amp;P = average 6 and 12 month return above SPY, in points. The numbers are computed from raw reports and can differ from finance sites; check a stock before you act on it.</div>':'<div class="note">No company passed all filters.</div>');
+}
+function fetchLive(){
+  var a; try{ a=alpacaKeys(); }catch(e){ return Promise.reject(e); }
+  var syms=[]; STOCKS.forEach(function(st){ if(syms.indexOf(st.t)<0) syms.push(st.t); });
+  // market funds, plus logged stocks that are no longer in the list
+  var extra=[]; ['SPY'].concat(SECT).forEach(function(k){ if(syms.indexOf(k)<0) extra.push(k); });
+  getLog().forEach(function(e){ e.top.forEach(function(x){ if(syms.indexOf(x.t)<0 && extra.indexOf(x.t)<0) extra.push(x.t); }); });
+  var end=new Date(Date.now()-16*60000).toISOString(), start=new Date(Date.now()-400*86400000).toISOString();
+  return getBars(a, syms.concat(extra), start, end, 'split').then(function(r){
     var v={}, miss=[], old={};
     for(var q in r.acc) r.acc[q].sort(function(p,w){ return p.t<w.t?-1:1; });
     var spc=closes(r.acc.SPY||[]), m6=ret(spc,126), m12=ret(spc,252);
     syms.forEach(function(sy){
       var bars=r.acc[sy]||[];
       if(!bars.length){ miss.push(sy); return; }
-      var c=bars.map(function(b){ return b.c; }), vol=bars.map(function(b){ return b.v; });
-      var r6=ret(c,126), r12=ret(c,252);
-      var e6= r6!==null && m6!==null ? r6-m6 : null, e12= r12!==null && m12!==null ? r12-m12 : null;
-      v[sy]={price:c[c.length-1], sma200: c.length>=200 ? avg(c.slice(-200)) : null, vol30: vol.length>=30 ? avg(vol.slice(-30)) : null, rsi14: rsi14(c), adx14: adx14(bars), rs6:e6, rs12:e12, rs: e6!==null && e12!==null ? (e6+e12)/2 : e6, last: bars[bars.length-1].t};
+      v[sy]=barStats(bars, m6, m12);
     });
     if(!Object.keys(v).length){ var e2=new Error('empty'); e2.kind='empty'; throw e2; }
     extra.forEach(function(k){ var b=r.acc[k]; if(b && b.length) old[k]=b[b.length-1].c; });
@@ -849,13 +969,7 @@ function doLive(){
     return L;
   }, function(e){
     liveBusy=false; m.className='msg bad';
-    if(e.kind==='nokey') m.textContent='No Alpaca keys saved. Open ⚙, choose Alpaca, enter key and secret, press Save.';
-    else if(e.kind==='http' && (e.status===401||e.status===403)) m.textContent='Alpaca refused the keys (HTTP '+e.status+'). Check them in ⚙.';
-    else if(e.kind==='http') m.textContent='Alpaca answered HTTP '+e.status+': '+String(e.body||'').slice(0,140);
-    else if(e.kind==='empty') m.textContent='Alpaca returned no bars for these tickers.';
-    else m.textContent=/claude\.ai|claudeusercontent|anthropic/i.test(location.hostname+' '+document.referrer)
-      ? 'Live data cannot be fetched inside Claude. Use the GitHub Pages copy: atlas33.github.io/Stock-scorer'
-      : 'Could not reach Alpaca (network or browser blocked the request).';
+    m.textContent=liveError(e);
     throw e;
   });
 }
@@ -1125,6 +1239,15 @@ document.getElementById('logCopy').onclick=function(){
   try{ navigator.clipboard.writeText(t).then(function(){ setMsg('logMsg','Copied to clipboard.','ok'); }, function(){ setMsg('logMsg','This browser did not allow copying.','bad'); }); }
   catch(e){ setMsg('logMsg','This browser did not allow copying.','bad'); }
 };
+var scBusy=false;
+document.getElementById('scoutBtn').onclick=function(){
+  if(scBusy) return; scBusy=true; var b=this; b.disabled=true;
+  function done(t,c){ scBusy=false; b.disabled=false; setMsg('scoutMsg',t,c); }
+  Promise.resolve().then(function(){ return scan(function(t){ setMsg('scoutMsg',t); }); }).then(function(x){
+    try{ localStorage.setItem(SCOUT_STORE, JSON.stringify(x)); }catch(e){}
+    renderScout(); done('Scan finished.','ok');
+  }).catch(function(e){ done(liveError(e||{}),'bad'); });
+};
 var clrT=0;
 document.getElementById('logClear').onclick=function(){
   if(Date.now()-clrT>5000){ clrT=Date.now(); setMsg('logMsg','This deletes every record. Tap “Clear log” again within 5 seconds to confirm.','bad'); return; }
@@ -1136,7 +1259,7 @@ document.getElementById('w100').onclick=function(){
   S.crits.forEach(function(s){ if(s.on) s.w=Math.round(s.w*100/t*10)/10; });
   save(); renderCrits();
 };
-renderFilters(); renderCrits(); renderMood(); renderLog();
+renderFilters(); renderCrits(); renderMood(); renderLog(); renderScout();
 })();
 </script>
 </body>
