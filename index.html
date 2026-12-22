@@ -24,6 +24,15 @@ h2{font-size:16px;margin:0 0 10px;color:var(--accent2);text-transform:uppercase;
 .note li{margin:2px 0}
 details summary{cursor:pointer;color:var(--accent2);font-size:13.5px;margin-bottom:4px}
 
+/* collapsible cards */
+.fold>summary{display:flex;align-items:center;gap:10px;min-height:44px;margin:-14px -12px;padding:14px 12px;list-style:none;-webkit-tap-highlight-color:transparent}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary h2{margin:0}
+.fold>summary::before{content:"";flex:none;width:8px;height:8px;margin:0 4px 0 2px;border:solid var(--accent2);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.fold[open]>summary::before{transform:rotate(45deg)}
+.fold[open]>summary{margin-bottom:0}
+.fold>summary:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px;border-radius:14px}
+
 /* criteria rows */
 .crit{display:grid;grid-template-columns:28px 1fr;gap:6px 8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .crit:first-of-type{border-top:none}
@@ -159,8 +168,8 @@ body.setopen .drawer{transform:none;visibility:visible}
 
   <div class="card note" id="datanote"></div>
 
-  <div class="card">
-    <h2>1 · Filters</h2>
+  <details class="card fold">
+    <summary><h2>1 · Filters</h2></summary>
     <div class="note" style="margin-bottom:8px">Stocks that fail these gates are still scored, but are marked “Eliminated” and moved to the bottom.</div>
     <div id="filters"></div>
     <div class="opt">
@@ -170,10 +179,10 @@ body.setopen .drawer{transform:none;visibility:visible}
       <div class="note" style="flex-basis:100%">Applies only to the first 7 filters (market cap to Altman Z). The 200-day SMA and 30-day volume filters never eliminate on missing data, whatever this setting.</div>
       <label>Financials / REITs <select id="exclFin"><option value="1">exclude</option><option value="0">include</option></select></label>
     </div>
-  </div>
+  </details>
 
-  <div class="card">
-    <h2>2 · Scoring criteria</h2>
+  <details class="card fold">
+    <summary><h2>2 · Scoring criteria</h2></summary>
     <details class="note" style="margin-bottom:6px">
       <summary>How is the score calculated?</summary>
       <ul>
@@ -188,7 +197,7 @@ body.setopen .drawer{transform:none;visibility:visible}
       </ul>
     </details>
     <div id="crits"></div>
-  </div>
+  </details>
 
   <div class="wsum" id="wsum"><span>Weight</span><div class="bar"><i id="wbar"></i></div><b id="wval">100%</b></div>
   <div class="wmsg" id="wmsg"></div>
