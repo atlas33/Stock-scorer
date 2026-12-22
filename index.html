@@ -253,6 +253,14 @@ body.setopen .drawer{transform:none;visibility:visible}
     <div class="note" style="margin-top:8px">Earnings dates are not in the data yet. Check the next earnings date yourself before buying.</div>
   </details>
 
+  <details class="card fold">
+    <summary><h2>6 · Log</h2><span class="mood" id="logTag">empty</span></summary>
+    <div class="note" style="margin-bottom:8px">Every CONFIRM saves that day's top stocks (one record per day, the last one wins). Later you can see whether the picks beat the S&amp;P 500. The log is saved only in this browser.</div>
+    <div class="tblwrap" id="logBox"></div>
+    <div class="btns"><button type="button" class="small" id="logCopy">Copy log (CSV)</button><button type="button" class="small" id="logClear">Clear log</button></div>
+    <div class="msg" id="logMsg"></div>
+  </details>
+
   <div class="wsum" id="wsum"><span>Weight</span><div class="bar"><i id="wbar"></i></div><b id="wval">100%</b></div>
   <div class="wmsg" id="wmsg"></div>
 
@@ -286,13 +294,6 @@ body.setopen .drawer{transform:none;visibility:visible}
     <div class="tblwrap" id="planBox"></div>
   </div>
 
-  <details class="card fold">
-    <summary><h2>6 · Log</h2><span class="mood" id="logTag">empty</span></summary>
-    <div class="note" style="margin-bottom:8px">Every CONFIRM saves that day's top stocks (one record per day, the last one wins). Later you can see whether the picks beat the S&amp;P 500. The log is saved only in this browser.</div>
-    <div class="tblwrap" id="logBox"></div>
-    <div class="btns"><button type="button" class="small" id="logCopy">Copy log (CSV)</button><button type="button" class="small" id="logClear">Clear log</button></div>
-    <div class="msg" id="logMsg"></div>
-  </details>
 
   <div class="note" style="margin-top:14px">This page is not investment advice. It only ranks stocks by the criteria you choose. Data was compiled by hand from the web and may contain errors. Verify data at the source before trading.</div>
 </div>
