@@ -215,9 +215,13 @@ button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .adv{margin:12px 0}
 .adv>summary{margin:0;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .adv[open]>summary{margin-bottom:10px}
+.ph{font-size:14px;margin:4px 0 6px}
 .prof{display:flex;gap:6px;margin:0 0 6px}
 .prof button{flex:1;min-height:44px;padding:6px 4px}
 .prof button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.view{margin:0 0 8px}
+.view>summary{min-height:36px;line-height:36px;margin:0}
+.view>summary span{color:var(--warn)}
 .shows{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;margin:4px 0 6px}
 #cmpBtn{min-height:44px;margin-left:auto}
 #cmp{margin:0 0 12px;padding:12px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
@@ -317,14 +321,15 @@ table.rank{min-width:0;table-layout:fixed}
     </div>
     <div class="rstat" id="rstat"></div>
     <div class="chgbox" id="chgbox" hidden></div>
-    <div class="prof" id="prof" role="group" aria-label="Weight profile"></div>
-    <div class="note" id="profNote"></div>
-    <div class="shows">
+    <details class="view">
+      <summary>View options<span id="viewTag"></span></summary>
+      <div class="shows">
       <label class="showf"><input type="checkbox" id="showFailed" checked> Show eliminated</label>
       <label class="showf"><input type="checkbox" id="favOnly" aria-label="Show favorites only"> ★ only</label>
       <button type="button" class="small" id="cmpBtn" aria-expanded="false" aria-controls="cmp">Compare</button>
     </div>
-    <div id="cmp" hidden></div>
+      <div id="cmp" hidden></div>
+    </details>
     <table class="rank">
       <colgroup><col class="c1"><col><col class="c3"><col class="c4"><col class="c4"><col class="c6"><col class="c4"><col class="c8"></colgroup>
       <thead><tr><th>#</th><th>Stock</th><th>Score</th><th>Val</th><th>Gro</th><th>Qual</th><th>Mom</th><th>Filter</th></tr></thead>
@@ -338,11 +343,11 @@ table.rank{min-width:0;table-layout:fixed}
     <div id="moodBox"></div>
   </details>
 
-  <div class="card" id="planCard">
-    <h2>Position plan</h2>
+  <details class="card fold" id="planCard">
+    <summary><h2>Position plan</h2><span class="mood" id="planTag"></span></summary>
     <div class="note" id="planNote"></div>
     <div class="tblwrap" id="planBox"></div>
-  </div>
+  </details>
   </div>
 
   <div class="pane" role="tabpanel" id="pane-scout" aria-labelledby="tab-scout" hidden>
@@ -438,6 +443,9 @@ table.rank{min-width:0;table-layout:fixed}
           <li><b>ADX(14)</b> and <b>RSI(14)</b> are notes only, not part of the score or the filters. ADX measures trend strength, not direction: below 20 = sideways, 25 or above = strong trend. RSI is for timing: above 70 = overbought, below 30 = oversold.</li>
         </ul>
       </details>
+      <h3 class="ph">Weight profile</h3>
+    <div class="prof" id="prof" role="group" aria-label="Weight profile"></div>
+    <div class="note" id="profNote"></div>
       <div class="wsum" id="wsum"><span>Weight</span><div class="bar"><i id="wbar"></i></div><b id="wval">100%</b></div>
       <div class="wmsg" id="wmsg"></div>
       <div id="crits"></div>
@@ -466,7 +474,7 @@ table.rank{min-width:0;table-layout:fixed}
   </details>
   </div>
 
-  <div class="note" style="margin-top:14px">This page is not investment advice. It only ranks stocks by the criteria you choose. Data was compiled by hand from the web and may contain errors. Verify data at the source before trading.</div>
+  <div class="note" style="margin-top:14px">Not investment advice. Data may contain errors: check it at the source before trading.</div>
 </div>
 
 
@@ -548,7 +556,7 @@ function defaults(){
     crits: CRIT_DEF.map(function(c){ return {k:c.k, on:true, dir:c.dir, t:c.t, w:c.w, z:autoZero(c,c.t,c.dir), zm:false, b:autoBest(c,c.t,c.dir), bm:false}; }),
     flts: FLT_DEF.map(function(f){ return {k:f.k, on:true, op:f.op, t:f.t}; }),
     flags: FLAG_DEF.map(function(f){ return {k:f.k, on:true, op:f.op, t:f.t}; }),
-    v:2, missingFilter:'fail', exclFin:'1', secMax:'3', showFailed:true,
+    v:3, missingFilter:'fail', exclFin:'1', secMax:'3', showFailed:true,
     own:null, acct:10000, posMax:7, posN:10, stopPct:15, minScore:70, useMood:'1'
   };
 }
@@ -567,6 +575,12 @@ function normSettings(o){
     r.v=2;
     if (r.secMax==='0') r.secMax=d.secMax;
     r.crits.forEach(function(c){ if (c.k==='peg' && c.w===10) c.w=5; });
+  }
+  // before version 3 the profile buttons were on the ranking screen: a profile tapped there goes back to the default once
+  if (!(o.v>=3)) {
+    r.v=3;
+    var tapped=PROFILES.some(function(p){ return p.n!=='Balanced' && r.crits.every(function(c){ return (c.on?c.w:0)===p.w[c.k]; }); });
+    if (tapped) r.crits.forEach(function(c){ c.w=PROFILES[1].w[c.k]; c.on=true; });
   }
   r.crits.forEach(function(c,i){
     if (!c.zm) c.z=autoZero(CRIT_DEF[i], c.t, c.dir);
@@ -687,6 +701,7 @@ function renderRisk(){
 }
 function totalW(){ return S.crits.reduce(function(a,s){ return a+(s.on?s.w:0); },0); }
 function updW(){
+  renderProf();
   var t=totalW(), box=document.getElementById('wsum');
   document.getElementById('wval').textContent=(Math.round(t*10)/10)+'%';
   document.getElementById('wbar').style.width=Math.min(100,t)+'%';
@@ -858,7 +873,7 @@ function renderProf(){
     b.onclick=function(){ setWeights(p.w); };
     box.appendChild(b);
   });
-  note.textContent=now?now.d:'Weights you set by hand in Settings, Advanced.';
+  note.textContent=now?now.d:'Weights you set by hand.';
 }
 
 /* ---------- favorites and comparison ---------- */
@@ -977,11 +992,13 @@ function render(record){
     list.push({r:r, rk:rk});
   });
   drawTable(list);
+  // a closed options row must not hide that part of the list is missing
+  document.getElementById('viewTag').textContent=favOnly?' · only ★ shown':S.showFailed?'':' · eliminated stocks hidden';
   // a redraw must not interrupt someone who is typing a note
   if(fk){ var ta=document.querySelector('[data-note="'+fk+'"]'); if(ta){ ta.focus({preventScroll:true}); ta.setSelectionRange(fp,fp); } }
   renderProf(); renderCmp();
   var t=Math.round(res.tw*10)/10, L=D.meta.live;
-  document.getElementById('rstat').innerHTML=(D.meta.sample?'<span class="tag">SAMPLE DATA</span> ':CUSTOM?'<span class="tag">loaded data</span> ':'')+'<b>'+npass+'</b> of <b>'+STOCKS.length+'</b> stocks passed'+(L?' · prices '+esc(fmtTR(new Date(L.at)))+' Turkey time':'');
+  document.getElementById('rstat').innerHTML=(D.meta.sample?'<span class="tag">SAMPLE DATA</span> ':CUSTOM?'<span class="tag">loaded data</span> ':'')+'<b>'+npass+'</b> of <b>'+STOCKS.length+'</b> stocks passed'+(L?' · prices '+esc(fmtTR(new Date(L.at)))+' Turkey time':'')+(profNow()===PROFILES[1]?'':' · <span class="mid">weights: '+(profNow()?profNow().n:'set by hand')+'</span>');
   document.getElementById('rsum').innerHTML = '<b>'+STOCKS.length+'</b> stocks scored · <b>'+npass+'</b> passed filters · <b>'+(STOCKS.length-npass)+'</b> eliminated'+
     (ncap?' · <b>'+ncap+'</b> hit the sector cap':'')+' · weight total '+t+'%'+(Math.abs(res.tw-100)>0.05?' (used proportionally)':'');
   renderLabel(); renderPlan(res.rows); renderBanner();
@@ -1032,8 +1049,10 @@ function renderPlan(rows){
   var mood= S.useMood!=='1' ? 'Market mood is ignored (Risk setting).' : !mk ? 'Market mood is unknown without live prices, so amounts are not reduced.' :
     mk.mood==='on' ? 'Market is RISK-ON: full amounts.' : mk.mood==='mid' ? 'Market is on CAUTION: amounts are halved.' : 'Market is RISK-OFF: no new buys.';
   if(!pick.length || w<=0){
+    document.getElementById('planTag').textContent='no buys';
     box.innerHTML=''; note.innerHTML=(w<=0&&fac===0 ? '<b>'+mood+'</b>' : !pick.length ? '<b>No stock passes the filters with a score of '+S.minScore+' or more.</b>' : '<b>Amounts are zero. Check the Risk settings.</b>'); return;
   }
+  document.getElementById('planTag').textContent=pick.length+(pick.length>1?' stocks':' stock')+' · '+money(amt*pick.length);
   note.innerHTML='<b>'+pick.length+'</b> stocks, '+w.toFixed(1)+'% each = <b>'+money(amt*pick.length)+'</b> of '+money(S.acct)+', the rest stays in cash. If every stop is hit, the loss is about <b>'+money(amt*pick.length*S.stopPct/100)+'</b>; a price gap can make it larger. '+mood+' This is arithmetic from your limits, not advice.';
   box.innerHTML='<table class="mini"><thead><tr><th>Stock</th><th>Score</th><th>Amount</th><th>Shares</th><th>Price</th><th>Stop</th></tr></thead><tbody>'+pick.map(function(r){
     var p=r.st.price;
