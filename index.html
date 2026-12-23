@@ -167,6 +167,7 @@ table.mini th:first-child,table.mini td:first-child{text-align:left}
 .dlabel{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:0 0 10px;font-size:13px;line-height:1.5}
 .dlabel b{color:var(--text)}
 .tag{display:inline-block;font-size:10px;line-height:1.3;padding:1px 5px;border-radius:5px;background:#4a3a1d;color:#ffd28f;font-weight:700;letter-spacing:.3px;margin-left:4px;vertical-align:1px;text-decoration:none}
+.tag.earn{background:#4a2a12;color:#ffb36b;white-space:nowrap}
 .tag.real{background:#173d2c;color:var(--good)}
 .dlabel.smp{border-color:#7a5520}
 /* top row + settings drawer */
@@ -277,7 +278,7 @@ body.setopen .drawer{transform:none;visibility:visible}
     <summary><h2>5 · Risk</h2></summary>
     <div class="note" style="margin-bottom:8px">Limits that decide how much of each stock to hold. They build the “Position plan” under the ranking. Nothing is bought or sold by this page.</div>
     <div id="risk"></div>
-    <div class="note" style="margin-top:8px">Earnings dates are not in the data yet. Check the next earnings date yourself before buying.</div>
+    <div class="note" style="margin-top:8px">Stocks that report earnings within 14 days carry an “Earnings in …” tag in the ranking and in the plan. Prices can jump or fall sharply on that day, and a stop loss may not protect you. “~” means the date is estimated from last year's report and can be off by a week.</div>
   </details>
 
   <details class="card fold">
@@ -346,6 +347,15 @@ body.setopen .drawer{transform:none;visibility:visible}
   </section>
 
   <section>
+    <h3>Analyst estimates (optional)</h3>
+    <div class="note">Forward P/E, PEG, the two forward growth criteria and sharper earnings dates come from Alpha Vantage. A free key (alphavantage.co/support/#api-key) is enough. It allows 25 requests a day, so the first full update takes two days; after that each stock is refreshed about once a week while you use the page. The key and the numbers stay in this browser.</div>
+    <label class="fl" for="estKey">Alpha Vantage key</label>
+    <div class="keyrow"><input type="password" id="estKey" autocomplete="off" spellcheck="false" placeholder="paste your key"></div>
+    <div class="btns"><button type="button" class="small" id="estSave">Save and update</button><button type="button" class="small" id="estDel">Delete</button></div>
+    <div class="msg" id="estMsg"></div>
+  </section>
+
+  <section>
     <h3>Special · Load data</h3>
     <div class="note">Paste JSON in this page's format ({"meta":{…},"stocks":[…]}) or CSV with a header row using the field names (t, sec, date, peg, fpe, pfcf, eve, frg, feg, cagr, roic, pio, opm, nde, dil, ic, z, mc, vol, fcf, eps, price, sma200, vol30, rsi14, adx14, rs, warn). Loaded data is saved in this browser and replaces the built-in data until you go back.</div>
     <textarea id="dataIn" spellcheck="false" placeholder="paste JSON or CSV"></textarea>
@@ -362,7 +372,7 @@ body.setopen .drawer{transform:none;visibility:visible}
   </section>
 </aside>
 
-<script id="data" type="application/json">{"meta": {"title": "2026-12-20 web screen (data dates 31 Oct to 20 Dec 2026)", "source": "stockanalysis.com statistics and financial statement pages; SEC 8-K for MU", "notes": ["Forward revenue and EPS growth: analysts' 3-year annual estimate.", "Revenue CAGR: last fiscal year vs 4 years earlier. Only collected for the first ~18 stocks; blank for the rest (its weight is redistributed).", "Net debt/EBITDA: set to 0 for companies with a net cash position.", "AGX, ANET and GMED have no interest coverage data and hold net cash (effectively no debt). Shown as n/a; missing interest coverage does not eliminate a stock.", "Dollar daily volume (ADDV) could not be computed (price was not recorded). ADDV is calculated from the live Alpaca price and 30-day volume; until then it shows n/a and its filter is skipped. Per the screen, all stocks clear the $1M ADDV bar easily.", "Price, 200-day SMA, 30-day average volume, ADX(14) and RSI(14) were not in the source screen. Those cells show n/a until the data is refreshed; missing values do not eliminate a stock.", "Stale cached pages: HALO 31 Oct, IESC 14 Nov, ANET 21 Nov, AGX 29 Nov, APP 6 Dec.", "Suspect: MNST EPS 1.10. APP financial statement page is a 2024 cache (no CAGR). WDC CAGR is negative because of the SanDisk spin-off.", "MU data confirmed against SEC 8-K (Q1 FY27 revenue $63.6B).", "This is not a full market screen; it is 31 hand-picked candidates."], "asof": "2026-12-20", "asofLabel": "20 Dec 2026", "sample": false, "manualNote": ""}, "stocks": [{"t": "MU", "sec": "Technology (semiconductors)", "date": "2026-12-20", "peg": 0.07, "fpe": 4.2, "pfcf": 10.02, "eve": 5.09, "frg": 33.43, "feg": 36.94, "cagr": 44, "roic": 142.2, "pio": 8, "opm": 79.69, "nde": 0.0, "dil": 1.42, "ic": 4561, "z": 9.62, "mc": 911.73, "vol": 42.958, "fcf": 90.98, "eps": 110.85, "warn": "Data confirmed via SEC 8-K; cycle-peak risk", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "STRL", "sec": "Industrials", "date": "2026-12-12", "peg": 0.29, "fpe": 10.78, "pfcf": 18.54, "eve": 9.64, "frg": 39.02, "feg": 45.65, "cagr": 15.2, "roic": 46.24, "pio": 8, "opm": 18.62, "nde": 0.0, "dil": 0.66, "ic": 55.8, "z": 7.33, "mc": 8.74, "vol": 0.774, "fcf": 0.4713, "eps": 17.82, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "NVDA", "sec": "Technology (semiconductors)", "date": "2026-12-19", "peg": 0.21, "fpe": 9.8, "pfcf": 22.85, "eve": 13.81, "frg": 62.0, "feg": 65.16, "cagr": 68, "roic": 134.17, "pio": 4, "opm": 66.08, "nde": 0.0, "dil": -1.06, "ic": 298, "z": 32.21, "mc": 3400, "vol": 333.495, "fcf": 148.72, "eps": 9.31, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "NEM", "sec": "Materials", "date": "2026-12-19", "peg": 0.51, "fpe": 12.69, "pfcf": 10.87, "eve": 6.01, "frg": 8.78, "feg": 17.43, "cagr": 16.7, "roic": 28.89, "pio": 8, "opm": 55.56, "nde": 0.0, "dil": -3.91, "ic": 107, "z": 4.69, "mc": 109.53, "vol": 7.62, "fcf": 10.07, "eps": 8.59, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "FIX", "sec": "Industrials", "date": "2026-12-19", "peg": 0.41, "fpe": 19.33, "pfcf": 17.42, "eve": 17.9, "frg": 30.69, "feg": 41.29, "cagr": 31, "roic": 100.19, "pio": 6, "opm": 16.78, "nde": 0.0, "dil": -0.73, "ic": 266, "z": 7.27, "mc": 42.52, "vol": 0.506, "fcf": 2.44, "eps": 46.3, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "APP", "sec": "Technology (software)", "date": "2026-12-06", "peg": 0.61, "fpe": 19.67, "pfcf": 26.18, "eve": 21.3, "frg": 32.64, "feg": 33.5, "cagr": null, "roic": 138.04, "pio": 6, "opm": 77.78, "nde": 0.06, "dil": -1.75, "ic": 28.9, "z": 22.99, "mc": 128.38, "vol": 4.819, "fcf": 4.9, "eps": 14.91, "warn": "Stale cache (6 Dec); financial statement page is a 2024 cache, no CAGR", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "IESC", "sec": "Industrials", "date": "2026-11-14", "peg": 0.48, "fpe": 13.54, "pfcf": 29.71, "eve": 11.74, "frg": 30.29, "feg": 28.22, "cagr": 21.7, "roic": 41.01, "pio": 4, "opm": 12.38, "nde": 0.0, "dil": -0.13, "ic": 141, "z": 8.78, "mc": 6.79, "vol": 0.528, "fcf": 0.2284, "eps": 11.26, "warn": "Stale cached page (14 Nov)", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "HALO", "sec": "Healthcare", "date": "2026-10-31", "peg": null, "fpe": 13.15, "pfcf": 18.43, "eve": 15.99, "frg": 18.75, "feg": 42.8, "cagr": 33, "roic": 32.13, "pio": 5, "opm": 56.77, "nde": 1.85, "dil": -4.21, "ic": 46.5, "z": 4.19, "mc": 14.86, "vol": 2.111, "fcf": 0.80622, "eps": 3.38, "warn": "Stale cached page (31 Oct); no PEG", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "BKNG", "sec": "Consumer cyclical", "date": "2026-12-12", "peg": 0.76, "fpe": 13.24, "pfcf": 12.52, "eve": 12.24, "frg": 8.07, "feg": 15.97, "cagr": 25, "roic": 67.1, "pio": 6, "opm": 32.85, "nde": 0.48, "dil": -5.15, "ic": 8.3, "z": 6.7, "mc": 115.62, "vol": 6.361, "fcf": 9.24, "eps": 9.19, "warn": "CAGR inflated by COVID-hit 2021 base", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "AGX", "sec": "Industrials", "date": "2026-11-29", "peg": 1.48, "fpe": 22.54, "pfcf": 7.54, "eve": 16.74, "frg": 26.78, "feg": 24.76, "cagr": 16.7, "roic": 32.93, "pio": 5, "opm": 15.36, "nde": 0.0, "dil": 0.52, "ic": null, "z": 6.23, "mc": 4.12, "vol": 0.294, "fcf": 0.5457, "eps": 12.66, "warn": "Stale cached page (29 Nov)", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "EME", "sec": "Industrials", "date": "2026-12-19", "peg": 0.41, "fpe": 17.25, "pfcf": 20.3, "eve": 13.74, "frg": 15.33, "feg": 21.73, "cagr": 14.4, "roic": 40.34, "pio": 5, "opm": 9.88, "nde": 0.0, "dil": -1.96, "ic": 163, "z": 6.2, "mc": 30.09, "vol": 0.374, "fcf": 1.48, "eps": 34.62, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "EOG", "sec": "Energy", "date": "2026-12-13", "peg": 0.62, "fpe": 7.98, "pfcf": 9.83, "eve": 4.68, "frg": 4.09, "feg": 15.1, "cagr": 3.5, "roic": 22.83, "pio": 7, "opm": 35.47, "nde": 0.16, "dil": -3.5, "ic": 38.9, "z": 3.86, "mc": 72.59, "vol": 3.712, "fcf": 7.38, "eps": 15.42, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "PODD", "sec": "Healthcare", "date": "2026-12-13", "peg": 1.0, "fpe": 17.94, "pfcf": 35.97, "eve": 14.14, "frg": 14.98, "feg": 23.35, "cagr": null, "roic": 24.58, "pio": 6, "opm": 18.43, "nde": 0.65, "dil": -3.84, "ic": 9.9, "z": 7.22, "mc": 9.35, "vol": 1.583, "fcf": 0.26, "eps": 6.13, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "NFLX", "sec": "Communication", "date": "2026-12-13", "peg": 0.83, "fpe": 17.28, "pfcf": 22.34, "eve": 16.51, "frg": 11.17, "feg": 21.11, "cagr": 11.1, "roic": 35.92, "pio": 6, "opm": 31.3, "nde": 0.58, "dil": -2.1, "ic": 18.2, "z": 10.77, "mc": 254.14, "vol": 38.589, "fcf": 11.38, "eps": 3.45, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "GOOGL", "sec": "Communication", "date": "2026-12-19", "peg": 1.18, "fpe": 20.55, "pfcf": 175.87, "eve": 18.1, "frg": 24.95, "feg": 20.23, "cagr": null, "roic": 28.73, "pio": 5, "opm": 33.32, "nde": 0.0, "dil": 0.33, "ic": 51, "z": 9.28, "mc": 3470, "vol": 38.444, "fcf": 19.75, "eps": 19.12, "warn": "P/FCF 176: heavy capex depressed FCF", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "META", "sec": "Communication", "date": "2026-12-19", "peg": 1.13, "fpe": 21.92, "pfcf": 63.57, "eve": 15.95, "frg": 23.06, "feg": 12.63, "cagr": null, "roic": 34.46, "pio": 4, "opm": 37.78, "nde": 0.28, "dil": -0.76, "ic": 32.9, "z": 6.44, "mc": 1820, "vol": 15.895, "fcf": 28.65, "eps": 29.33, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "ANET", "sec": "Technology (hardware)", "date": "2026-11-21", "peg": 1.04, "fpe": 29.63, "pfcf": 42.21, "eve": 37.22, "frg": 37.29, "feg": 35.71, "cagr": null, "roic": 239.89, "pio": 6, "opm": 43.83, "nde": 0.0, "dil": -0.14, "ic": null, "z": 15.85, "mc": 211.77, "vol": 9.119, "fcf": 5.02, "eps": 3.73, "warn": "Stale cached page (21 Nov)", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "KLAC", "sec": "Technology (semiconductors)", "date": "2026-12-20", "peg": 1.2, "fpe": 24.6, "pfcf": 49.32, "eve": 30.45, "frg": 23.63, "feg": 29.96, "cagr": null, "roic": 75.03, "pio": 7, "opm": 42.64, "nde": 0.19, "dil": -1.12, "ic": 22, "z": 13.6, "mc": 199.12, "vol": 12.999, "fcf": 4.04, "eps": 3.99, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "LRCX", "sec": "Technology (semiconductors)", "date": "2026-12-20", "peg": 0.65, "fpe": 19.2, "pfcf": 37.68, "eve": 23.98, "frg": 27.51, "feg": 34.86, "cagr": 7.8, "roic": 92.32, "pio": 6, "opm": 36.95, "nde": 0.0, "dil": -1.85, "ic": 63.9, "z": 19.57, "mc": 246.31, "vol": 14.126, "fcf": 6.54, "eps": 6.71, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "TSM", "sec": "Technology (semiconductors)", "date": "2026-12-19", "peg": null, "fpe": 17.14, "pfcf": 37.24, "eve": 13.96, "frg": 36.87, "feg": 42.66, "cagr": 24.5, "roic": 64.05, "pio": 7, "opm": 57.96, "nde": 0.0, "dil": 0.01, "ic": 239, "z": 12.97, "mc": 1660, "vol": 16.604, "fcf": 44.71, "eps": 14.72, "warn": "No PEG", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "UBER", "sec": "Industrials (transport)", "date": "2026-12-19", "peg": 0.49, "fpe": 14.64, "pfcf": 11.72, "eve": 16.12, "frg": 13.79, "feg": 30.73, "cagr": 31, "roic": 14.93, "pio": 6, "opm": 12.44, "nde": 0.52, "dil": -2.79, "ic": 14, "z": 3.33, "mc": 122.17, "vol": 23.15, "fcf": 10.42, "eps": 1.68, "warn": "CAGR inflated by COVID-hit 2021 base", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "WDC", "sec": "Technology (hardware)", "date": "2026-12-12", "peg": 0.14, "fpe": 10.55, "pfcf": 26.52, "eve": 17.96, "frg": 40.68, "feg": 70.78, "cagr": -9, "roic": 66.3, "pio": 6, "opm": 40.89, "nde": 0.0, "dil": 5.84, "ic": 50.6, "z": 18.28, "mc": 113.75, "vol": 6.38, "fcf": 4.29, "eps": 25.77, "warn": "CAGR distorted by SanDisk spin-off; dilution 5.8%", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "COP", "sec": "Energy", "date": "2026-12-13", "peg": 0.77, "fpe": 10.77, "pfcf": 13.66, "eve": 5.53, "frg": 3.58, "feg": 18.59, "cagr": null, "roic": 14.46, "pio": 6, "opm": 25.88, "nde": 0.45, "dil": -2.43, "ic": 24.9, "z": 3.28, "mc": 151.78, "vol": 6.555, "fcf": 11.11, "eps": 9.46, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "DECK", "sec": "Consumer cyclical", "date": "2026-12-19", "peg": 1.66, "fpe": 9.66, "pfcf": 9.6, "eve": 6.79, "frg": 5.29, "feg": 10.42, "cagr": null, "roic": 66.5, "pio": 5, "opm": 23.59, "nde": 0.0, "dil": -6.97, "ic": 280, "z": 9, "mc": 10.1, "vol": 4.76, "fcf": 1.05, "eps": 7.57, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "GMED", "sec": "Healthcare", "date": "2026-12-12", "peg": 1.17, "fpe": 15.14, "pfcf": 13.5, "eve": 9.35, "frg": 5.58, "feg": 13.54, "cagr": null, "roic": 13.97, "pio": 7, "opm": 23.76, "nde": 0.0, "dil": -0.58, "ic": null, "z": 10.86, "mc": 10.35, "vol": 1.391, "fcf": 0.76655, "eps": 4.06, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "MNST", "sec": "Consumer staples", "date": "2026-12-13", "peg": 2.74, "fpe": 33.84, "pfcf": 43.54, "eve": 26.87, "frg": 12.41, "feg": 13.96, "cagr": null, "roic": 38.15, "pio": 4, "opm": 29.8, "nde": 0.0, "dil": 0.59, "ic": 1360, "z": 26.44, "mc": 83.66, "vol": 11.102, "fcf": 1.92, "eps": 1.1, "warn": "EPS shows 1.10, page may be wrong", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "INTU", "sec": "Technology (software)", "date": "2026-12-12", "peg": 0.78, "fpe": 11.74, "pfcf": 8.08, "eve": 10.49, "frg": 7.62, "feg": 5.51, "cagr": null, "roic": 22.69, "pio": 6, "opm": 29.76, "nde": 0.33, "dil": -3.1, "ic": 24.2, "z": 6.05, "mc": 73.11, "vol": 3.799, "fcf": 9.05, "eps": 17.56, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "VRTX", "sec": "Healthcare", "date": "2026-12-19", "peg": 2.27, "fpe": 27.82, "pfcf": 41.56, "eve": 25.44, "frg": 11.33, "feg": 8.92, "cagr": null, "roic": 24.09, "pio": 4, "opm": 37.79, "nde": 0.0, "dil": -1.01, "ic": 107, "z": 7.8, "mc": 133.1, "vol": 1.489, "fcf": 3.2, "eps": 15.55, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "AMAT", "sec": "Technology (semiconductors)", "date": "2026-12-19", "peg": 0.56, "fpe": 16.94, "pfcf": 41.7, "eve": 21.51, "frg": 22.85, "feg": 29.68, "cagr": 7.5, "roic": 46.19, "pio": 6, "opm": 32.94, "nde": 0.0, "dil": -1.11, "ic": 41.4, "z": 13.92, "mc": 258.38, "vol": 8.48, "fcf": 6.2, "eps": 12.62, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "STX", "sec": "Technology (hardware)", "date": "2026-12-12", "peg": 0.14, "fpe": 10.84, "pfcf": 28.14, "eve": 20.18, "frg": 41.72, "feg": 75.65, "cagr": 1.1, "roic": 105.65, "pio": 8, "opm": 40.49, "nde": 0.24, "dil": 5.01, "ic": 22.8, "z": 13.94, "mc": 116.97, "vol": 4.007, "fcf": 4.16, "eps": 19.07, "warn": "Dilution 5%", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "VST", "sec": "Utilities", "date": "2026-12-13", "peg": 0.39, "fpe": 13.67, "pfcf": 16.33, "eve": 7.83, "frg": 11.82, "feg": 32.73, "cagr": null, "roic": 11.32, "pio": 6, "opm": 23.0, "nde": 2.43, "dil": -1.81, "ic": 4.92, "z": null, "mc": 42.58, "vol": 4.633, "fcf": 2.61, "eps": 7.38, "warn": "No Altman Z data", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}]}</script>
+<script id="data" type="application/json">{"meta": {"title": "2026-12-20 web screen (data dates 31 Oct to 20 Dec 2026)", "source": "stockanalysis.com statistics and financial statement pages; SEC 8-K for MU", "notes": ["Forward revenue and EPS growth: analysts' 3-year annual estimate.", "Revenue CAGR: last fiscal year vs 4 years earlier. Only collected for the first ~18 stocks; blank for the rest (its weight is redistributed).", "Net debt/EBITDA: set to 0 for companies with a net cash position.", "AGX, ANET and GMED have no interest coverage data and hold net cash (effectively no debt). Shown as n/a; missing interest coverage does not eliminate a stock.", "Dollar daily volume (ADDV) could not be computed (price was not recorded). ADDV is calculated from the live Alpaca price and 30-day volume; until then it shows n/a and its filter is skipped. Per the screen, all stocks clear the $1M ADDV bar easily.", "Price, 200-day SMA, 30-day average volume, ADX(14) and RSI(14) were not in the source screen. Those cells show n/a until the data is refreshed; missing values do not eliminate a stock.", "Company figures come from SEC reports and are refreshed every weekday; the notes here are about the hand-read page, which still supplies the analyst estimates.", "Stale cached pages: HALO 31 Oct, IESC 14 Nov, ANET 21 Nov, AGX 29 Nov, APP 6 Dec.", "MNST EPS of 1.10 matches its SEC report. APP financial statement page is a 2024 cache (no CAGR). WDC CAGR is negative because of the SanDisk spin-off.", "MU data confirmed against SEC 8-K (Q1 FY27 revenue $63.6B).", "This is not a full market screen; it is 31 hand-picked candidates."], "asof": "2026-12-20", "asofLabel": "20 Dec 2026", "sample": false, "manualNote": ""}, "stocks": [{"t": "MU", "sec": "Technology (semiconductors)", "date": "2026-12-20", "peg": 0.07, "fpe": 4.2, "pfcf": 10.02, "eve": 5.09, "frg": 33.43, "feg": 36.94, "cagr": 44, "roic": 142.2, "pio": 8, "opm": 79.69, "nde": 0.0, "dil": 1.42, "ic": 4561, "z": 9.62, "mc": 911.73, "vol": 42.958, "fcf": 90.98, "eps": 110.85, "warn": "Data confirmed via SEC 8-K; cycle-peak risk", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "STRL", "sec": "Industrials", "date": "2026-12-12", "peg": 0.29, "fpe": 10.78, "pfcf": 18.54, "eve": 9.64, "frg": 39.02, "feg": 45.65, "cagr": 15.2, "roic": 46.24, "pio": 8, "opm": 18.62, "nde": 0.0, "dil": 0.66, "ic": 55.8, "z": 7.33, "mc": 8.74, "vol": 0.774, "fcf": 0.4713, "eps": 17.82, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "NVDA", "sec": "Technology (semiconductors)", "date": "2026-12-19", "peg": 0.21, "fpe": 9.8, "pfcf": 22.85, "eve": 13.81, "frg": 62.0, "feg": 65.16, "cagr": 68, "roic": 134.17, "pio": 4, "opm": 66.08, "nde": 0.0, "dil": -1.06, "ic": 298, "z": 32.21, "mc": 3400, "vol": 333.495, "fcf": 148.72, "eps": 9.31, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "NEM", "sec": "Materials", "date": "2026-12-19", "peg": 0.51, "fpe": 12.69, "pfcf": 10.87, "eve": 6.01, "frg": 8.78, "feg": 17.43, "cagr": 16.7, "roic": 28.89, "pio": 8, "opm": 55.56, "nde": 0.0, "dil": -3.91, "ic": 107, "z": 4.69, "mc": 109.53, "vol": 7.62, "fcf": 10.07, "eps": 8.59, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "FIX", "sec": "Industrials", "date": "2026-12-19", "peg": 0.41, "fpe": 19.33, "pfcf": 17.42, "eve": 17.9, "frg": 30.69, "feg": 41.29, "cagr": 31, "roic": 100.19, "pio": 6, "opm": 16.78, "nde": 0.0, "dil": -0.73, "ic": 266, "z": 7.27, "mc": 42.52, "vol": 0.506, "fcf": 2.44, "eps": 46.3, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "APP", "sec": "Technology (software)", "date": "2026-12-06", "peg": 0.61, "fpe": 19.67, "pfcf": 26.18, "eve": 21.3, "frg": 32.64, "feg": 33.5, "cagr": null, "roic": 138.04, "pio": 6, "opm": 77.78, "nde": 0.06, "dil": -1.75, "ic": 28.9, "z": 22.99, "mc": 128.38, "vol": 4.819, "fcf": 4.9, "eps": 14.91, "warn": null, "hwarn": "Stale cache (6 Dec); financial statement page is a 2024 cache, no CAGR", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "IESC", "sec": "Industrials", "date": "2026-11-14", "peg": 0.48, "fpe": 13.54, "pfcf": 29.71, "eve": 11.74, "frg": 30.29, "feg": 28.22, "cagr": 21.7, "roic": 41.01, "pio": 4, "opm": 12.38, "nde": 0.0, "dil": -0.13, "ic": 141, "z": 8.78, "mc": 6.79, "vol": 0.528, "fcf": 0.2284, "eps": 11.26, "warn": null, "hwarn": "Stale cached page (14 Nov)", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "HALO", "sec": "Healthcare", "date": "2026-10-31", "peg": null, "fpe": 13.15, "pfcf": 18.43, "eve": 15.99, "frg": 18.75, "feg": 42.8, "cagr": 33, "roic": 32.13, "pio": 5, "opm": 56.77, "nde": 1.85, "dil": -4.21, "ic": 46.5, "z": 4.19, "mc": 14.86, "vol": 2.111, "fcf": 0.80622, "eps": 3.38, "warn": null, "hwarn": "Stale cached page (31 Oct); no PEG", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "BKNG", "sec": "Consumer cyclical", "date": "2026-12-12", "peg": 0.76, "fpe": 13.24, "pfcf": 12.52, "eve": 12.24, "frg": 8.07, "feg": 15.97, "cagr": 25, "roic": 67.1, "pio": 6, "opm": 32.85, "nde": 0.48, "dil": -5.15, "ic": 8.3, "z": 6.7, "mc": 115.62, "vol": 6.361, "fcf": 9.24, "eps": 9.19, "warn": "CAGR inflated by COVID-hit 2021 base", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "AGX", "sec": "Industrials", "date": "2026-11-29", "peg": 1.48, "fpe": 22.54, "pfcf": 7.54, "eve": 16.74, "frg": 26.78, "feg": 24.76, "cagr": 16.7, "roic": 32.93, "pio": 5, "opm": 15.36, "nde": 0.0, "dil": 0.52, "ic": null, "z": 6.23, "mc": 4.12, "vol": 0.294, "fcf": 0.5457, "eps": 12.66, "warn": null, "hwarn": "Stale cached page (29 Nov)", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "EME", "sec": "Industrials", "date": "2026-12-19", "peg": 0.41, "fpe": 17.25, "pfcf": 20.3, "eve": 13.74, "frg": 15.33, "feg": 21.73, "cagr": 14.4, "roic": 40.34, "pio": 5, "opm": 9.88, "nde": 0.0, "dil": -1.96, "ic": 163, "z": 6.2, "mc": 30.09, "vol": 0.374, "fcf": 1.48, "eps": 34.62, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "EOG", "sec": "Energy", "date": "2026-12-13", "peg": 0.62, "fpe": 7.98, "pfcf": 9.83, "eve": 4.68, "frg": 4.09, "feg": 15.1, "cagr": 3.5, "roic": 22.83, "pio": 7, "opm": 35.47, "nde": 0.16, "dil": -3.5, "ic": 38.9, "z": 3.86, "mc": 72.59, "vol": 3.712, "fcf": 7.38, "eps": 15.42, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "PODD", "sec": "Healthcare", "date": "2026-12-13", "peg": 1.0, "fpe": 17.94, "pfcf": 35.97, "eve": 14.14, "frg": 14.98, "feg": 23.35, "cagr": null, "roic": 24.58, "pio": 6, "opm": 18.43, "nde": 0.65, "dil": -3.84, "ic": 9.9, "z": 7.22, "mc": 9.35, "vol": 1.583, "fcf": 0.26, "eps": 6.13, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "NFLX", "sec": "Communication", "date": "2026-12-13", "peg": 0.83, "fpe": 17.28, "pfcf": 22.34, "eve": 16.51, "frg": 11.17, "feg": 21.11, "cagr": 11.1, "roic": 35.92, "pio": 6, "opm": 31.3, "nde": 0.58, "dil": -2.1, "ic": 18.2, "z": 10.77, "mc": 254.14, "vol": 38.589, "fcf": 11.38, "eps": 3.45, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "GOOGL", "sec": "Communication", "date": "2026-12-19", "peg": 1.18, "fpe": 20.55, "pfcf": 175.87, "eve": 18.1, "frg": 24.95, "feg": 20.23, "cagr": null, "roic": 28.73, "pio": 5, "opm": 33.32, "nde": 0.0, "dil": 0.33, "ic": 51, "z": 9.28, "mc": 3470, "vol": 38.444, "fcf": 19.75, "eps": 19.12, "warn": "P/FCF 176: heavy capex depressed FCF", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "META", "sec": "Communication", "date": "2026-12-19", "peg": 1.13, "fpe": 21.92, "pfcf": 63.57, "eve": 15.95, "frg": 23.06, "feg": 12.63, "cagr": null, "roic": 34.46, "pio": 4, "opm": 37.78, "nde": 0.28, "dil": -0.76, "ic": 32.9, "z": 6.44, "mc": 1820, "vol": 15.895, "fcf": 28.65, "eps": 29.33, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "ANET", "sec": "Technology (hardware)", "date": "2026-11-21", "peg": 1.04, "fpe": 29.63, "pfcf": 42.21, "eve": 37.22, "frg": 37.29, "feg": 35.71, "cagr": null, "roic": 239.89, "pio": 6, "opm": 43.83, "nde": 0.0, "dil": -0.14, "ic": null, "z": 15.85, "mc": 211.77, "vol": 9.119, "fcf": 5.02, "eps": 3.73, "warn": null, "hwarn": "Stale cached page (21 Nov)", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "KLAC", "sec": "Technology (semiconductors)", "date": "2026-12-20", "peg": 1.2, "fpe": 24.6, "pfcf": 49.32, "eve": 30.45, "frg": 23.63, "feg": 29.96, "cagr": null, "roic": 75.03, "pio": 7, "opm": 42.64, "nde": 0.19, "dil": -1.12, "ic": 22, "z": 13.6, "mc": 199.12, "vol": 12.999, "fcf": 4.04, "eps": 3.99, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "LRCX", "sec": "Technology (semiconductors)", "date": "2026-12-20", "peg": 0.65, "fpe": 19.2, "pfcf": 37.68, "eve": 23.98, "frg": 27.51, "feg": 34.86, "cagr": 7.8, "roic": 92.32, "pio": 6, "opm": 36.95, "nde": 0.0, "dil": -1.85, "ic": 63.9, "z": 19.57, "mc": 246.31, "vol": 14.126, "fcf": 6.54, "eps": 6.71, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "TSM", "sec": "Technology (semiconductors)", "date": "2026-12-19", "peg": null, "fpe": 17.14, "pfcf": 37.24, "eve": 13.96, "frg": 36.87, "feg": 42.66, "cagr": 24.5, "roic": 64.05, "pio": 7, "opm": 57.96, "nde": 0.0, "dil": 0.01, "ic": 239, "z": 12.97, "mc": 1660, "vol": 16.604, "fcf": 44.71, "eps": 14.72, "warn": "No PEG", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "UBER", "sec": "Industrials (transport)", "date": "2026-12-19", "peg": 0.49, "fpe": 14.64, "pfcf": 11.72, "eve": 16.12, "frg": 13.79, "feg": 30.73, "cagr": 31, "roic": 14.93, "pio": 6, "opm": 12.44, "nde": 0.52, "dil": -2.79, "ic": 14, "z": 3.33, "mc": 122.17, "vol": 23.15, "fcf": 10.42, "eps": 1.68, "warn": "CAGR inflated by COVID-hit 2021 base", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "WDC", "sec": "Technology (hardware)", "date": "2026-12-12", "peg": 0.14, "fpe": 10.55, "pfcf": 26.52, "eve": 17.96, "frg": 40.68, "feg": 70.78, "cagr": -9, "roic": 66.3, "pio": 6, "opm": 40.89, "nde": 0.0, "dil": 5.84, "ic": 50.6, "z": 18.28, "mc": 113.75, "vol": 6.38, "fcf": 4.29, "eps": 25.77, "warn": "CAGR distorted by SanDisk spin-off", "hwarn": "CAGR distorted by SanDisk spin-off; dilution 5.8%", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "COP", "sec": "Energy", "date": "2026-12-13", "peg": 0.77, "fpe": 10.77, "pfcf": 13.66, "eve": 5.53, "frg": 3.58, "feg": 18.59, "cagr": null, "roic": 14.46, "pio": 6, "opm": 25.88, "nde": 0.45, "dil": -2.43, "ic": 24.9, "z": 3.28, "mc": 151.78, "vol": 6.555, "fcf": 11.11, "eps": 9.46, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "DECK", "sec": "Consumer cyclical", "date": "2026-12-19", "peg": 1.66, "fpe": 9.66, "pfcf": 9.6, "eve": 6.79, "frg": 5.29, "feg": 10.42, "cagr": null, "roic": 66.5, "pio": 5, "opm": 23.59, "nde": 0.0, "dil": -6.97, "ic": 280, "z": 9, "mc": 10.1, "vol": 4.76, "fcf": 1.05, "eps": 7.57, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "GMED", "sec": "Healthcare", "date": "2026-12-12", "peg": 1.17, "fpe": 15.14, "pfcf": 13.5, "eve": 9.35, "frg": 5.58, "feg": 13.54, "cagr": null, "roic": 13.97, "pio": 7, "opm": 23.76, "nde": 0.0, "dil": -0.58, "ic": null, "z": 10.86, "mc": 10.35, "vol": 1.391, "fcf": 0.76655, "eps": 4.06, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "MNST", "sec": "Consumer staples", "date": "2026-12-13", "peg": 2.74, "fpe": 33.84, "pfcf": 43.54, "eve": 26.87, "frg": 12.41, "feg": 13.96, "cagr": null, "roic": 38.15, "pio": 4, "opm": 29.8, "nde": 0.0, "dil": 0.59, "ic": 1360, "z": 26.44, "mc": 83.66, "vol": 11.102, "fcf": 1.92, "eps": 1.1, "warn": null, "hwarn": "EPS shows 1.10, page may be wrong", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "INTU", "sec": "Technology (software)", "date": "2026-12-12", "peg": 0.78, "fpe": 11.74, "pfcf": 8.08, "eve": 10.49, "frg": 7.62, "feg": 5.51, "cagr": null, "roic": 22.69, "pio": 6, "opm": 29.76, "nde": 0.33, "dil": -3.1, "ic": 24.2, "z": 6.05, "mc": 73.11, "vol": 3.799, "fcf": 9.05, "eps": 17.56, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "VRTX", "sec": "Healthcare", "date": "2026-12-19", "peg": 2.27, "fpe": 27.82, "pfcf": 41.56, "eve": 25.44, "frg": 11.33, "feg": 8.92, "cagr": null, "roic": 24.09, "pio": 4, "opm": 37.79, "nde": 0.0, "dil": -1.01, "ic": 107, "z": 7.8, "mc": 133.1, "vol": 1.489, "fcf": 3.2, "eps": 15.55, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "AMAT", "sec": "Technology (semiconductors)", "date": "2026-12-19", "peg": 0.56, "fpe": 16.94, "pfcf": 41.7, "eve": 21.51, "frg": 22.85, "feg": 29.68, "cagr": 7.5, "roic": 46.19, "pio": 6, "opm": 32.94, "nde": 0.0, "dil": -1.11, "ic": 41.4, "z": 13.92, "mc": 258.38, "vol": 8.48, "fcf": 6.2, "eps": 12.62, "warn": null, "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "STX", "sec": "Technology (hardware)", "date": "2026-12-12", "peg": 0.14, "fpe": 10.84, "pfcf": 28.14, "eve": 20.18, "frg": 41.72, "feg": 75.65, "cagr": 1.1, "roic": 105.65, "pio": 8, "opm": 40.49, "nde": 0.24, "dil": 5.01, "ic": 22.8, "z": 13.94, "mc": 116.97, "vol": 4.007, "fcf": 4.16, "eps": 19.07, "warn": null, "hwarn": "Dilution 5%", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}, {"t": "VST", "sec": "Utilities", "date": "2026-12-13", "peg": 0.39, "fpe": 13.67, "pfcf": 16.33, "eve": 7.83, "frg": 11.82, "feg": 32.73, "cagr": null, "roic": 11.32, "pio": 6, "opm": 23.0, "nde": 2.43, "dil": -1.81, "ic": 4.92, "z": null, "mc": 42.58, "vol": 4.633, "fcf": 2.61, "eps": 7.38, "warn": null, "hwarn": "No Altman Z data", "price": null, "sma200": null, "vol30": null, "rsi14": null, "man": []}]}</script>
 <script>
 (function(){
 'use strict';
@@ -408,7 +418,7 @@ var FLT_DEF = [
  {k:'z',    n:'Altman Z',          d:'>3 safe, <1.8 risky', op:'gt', t:1.8, soft:true},
  {k:'sma',  n:'Price vs 200-day SMA', d:'% above SMA 200 (0 = price > SMA)', op:'gt', t:0, soft:true},
  {k:'addv', n:'Dollar volume (ADDV)', d:'price × 30-day average volume, million $', op:'gt', t:1, soft:true},
- {k:'age',  n:'Data age',          d:'days since the fundamentals were read', op:'lt', t:45, soft:true}
+ {k:'age',  n:'Data age',          d:'days since the company reports were last checked', op:'lt', t:45, soft:true}
 ];
 // derived filter values
 function fval(st, k){
@@ -629,6 +639,12 @@ function rankRows(rows){
   if(max>0){ rows.sort(function(a,b){ var ga=a.pass?(a.capped?1:0):2, gb=b.pass?(b.capped?1:0):2; if(ga!==gb) return ga-gb; return (b.score||0)-(a.score||0); }); }
   return rows;
 }
+function earnCells(st){
+  var e=st.earn, t=earnText(st);
+  return (e && t ? '<div><span>Next earnings'+(e.cal?' (calendar, may change)':e.est?' (estimate, ± 1 week)':' (announced)')+'</span>'+esc(e.d)+'</div>' : '<div class="na"><span>Next earnings</span>n/a</div>')+
+    (st.end?'<div><span>Last reported quarter ended</span>'+esc(st.end)+'</div>':'')+
+    (st.edate?'<div><span>Analyst estimates read on</span>'+esc(st.edate)+'</div>':'');
+}
 function colr(sc){
   if(sc===null) return 'color:var(--muted)';
   var h = Math.round(sc*1.2); // 0 red, 120 green
@@ -701,7 +717,7 @@ function render(stay){
     var rk = (r.pass && !r.capped) ? (++rank) : '–';
     var tr=el('tr',{'class':'r'+(r.pass?'':' fail')});
     var c=r.cats;
-    tr.innerHTML='<td>'+rk+'</td><td class="tk">'+esc(st.t)+warn+smp+secSub(st)+'</td><td class="hs">'+esc(st.sec||'')+'</td>'+
+    tr.innerHTML='<td>'+rk+'</td><td class="tk">'+esc(st.t)+warn+earnTag(st)+smp+secSub(st)+'</td><td class="hs">'+esc(st.sec||'')+'</td>'+
       '<td class="score" style="'+colr(r.score)+'">'+(r.score===null?'–':Math.round(r.score))+'</td>'+
       ['V','G','Q','M'].map(function(k){ return '<td><span class="sc" style="'+colr(c[k])+'">'+(c[k]===null?'–':Math.round(c[k]))+'</span></td>'; }).join('')+
       '<td>'+flagCell(r.flags)+'</td>'+
@@ -717,7 +733,7 @@ function render(stay){
     FLT_DEF.filter(function(d){return ['mc','fcf','eps','ic','z'].indexOf(d.k)>=0;}).map(function(d){
       return '<div><span>'+d.n+' ('+d.d+')</span>'+(st[d.k]==null?'n/a':fmt(st[d.k]))+(isMan(st,d.k)?SAMPLE_TAG:'')+'</div>';
     }).join('')+
-    [['Price ($)',st.price,'price'],['SMA 200 ($)',st.sma200,'sma200'],['Price vs SMA 200 (%)',fval(st,'sma'),'sma200'],['Avg volume 30d (shares)',st.vol30,'vol30'],['Dollar volume, ADDV (million $)',fval(st,'addv'),'vol30'],['Return vs S&P 500, 6 mo (points)',st.rs6,'rs'],['Return vs S&P 500, 12 mo (points)',st.rs12,'rs'],['Data age (days)',fval(st,'age'),'age'],['ADX(14), info only',st.adx14,'adx14'],['RSI(14), info only',st.rsi14,'rsi14']].map(function(x){
+    earnCells(st)+[['Price ($)',st.price,'price'],['SMA 200 ($)',st.sma200,'sma200'],['Price vs SMA 200 (%)',fval(st,'sma'),'sma200'],['Avg volume 30d (shares)',st.vol30,'vol30'],['Dollar volume, ADDV (million $)',fval(st,'addv'),'vol30'],['Return vs S&P 500, 6 mo (points)',st.rs6,'rs'],['Return vs S&P 500, 12 mo (points)',st.rs12,'rs'],['Data age (days)',fval(st,'age'),'age'],['ADX(14), info only',st.adx14,'adx14'],['RSI(14), info only',st.rsi14,'rsi14']].map(function(x){
       var tg=(x[1]==null ? EMPTY[x[2]] : isMan(st,x[2])) ? SAMPLE_TAG : '';
       return '<div class="'+(x[1]==null?'na':'')+'"><span>'+x[0]+'</span>'+(x[1]==null?'n/a':fmt(x[1]))+tg+'</div>';
     }).join('')+'</div>'+
@@ -757,7 +773,7 @@ function renderPlan(rows){
   note.innerHTML='<b>'+pick.length+'</b> stocks, '+w.toFixed(1)+'% each = <b>'+money(amt*pick.length)+'</b> of '+money(S.acct)+', the rest stays in cash. If every stop is hit, the loss is about <b>'+money(amt*pick.length*S.stopPct/100)+'</b>; a price gap can make it larger. '+mood+' This is arithmetic from your limits, not advice.';
   box.innerHTML='<table class="mini"><thead><tr><th>Stock</th><th>Score</th><th>Amount</th><th>Shares</th><th>Price</th><th>Stop</th></tr></thead><tbody>'+pick.map(function(r){
     var p=r.st.price;
-    return '<tr><td><b>'+esc(r.st.t)+'</b>'+secSub(r.st,true)+'</td><td>'+Math.round(r.score)+'</td><td>'+money(amt)+'</td><td>'+(p?(amt/p).toFixed(2):'n/a')+'</td><td>'+(p?p.toFixed(2):'n/a')+'</td><td>'+(p?(p*(1-S.stopPct/100)).toFixed(2):'n/a')+'</td></tr>';
+    return '<tr><td><b>'+esc(r.st.t)+'</b>'+earnTag(r.st)+secSub(r.st,true)+'</td><td>'+Math.round(r.score)+'</td><td>'+money(amt)+'</td><td>'+(p?(amt/p).toFixed(2):'n/a')+'</td><td>'+(p?p.toFixed(2):'n/a')+'</td><td>'+(p?(p*(1-S.stopPct/100)).toFixed(2):'n/a')+'</td></tr>';
   }).join('')+'</tbody></table>'+(pick.some(function(r){ return !r.st.price; })?'<div class="note" style="margin-top:6px">Shares and stop prices need live prices.</div>':'');
 }
 
@@ -840,9 +856,138 @@ calcEmpty();
 /* ---------- live market data (Alpaca daily bars) ---------- */
 var LIVE_STORE='hissePuanlayici.live';
 function applyLive(L){
-  STOCKS.forEach(function(st){ var x=L.v[st.t]; if(x){ st.price=x.price; st.sma200=x.sma200; st.vol30=x.vol30; st.rsi14=x.rsi14; st.adx14=x.adx14; st.rs=x.rs; st.rs6=x.rs6; st.rs12=x.rs12; } });
-  D.meta.live=L; calcEmpty(); renderMood();
+  STOCKS.forEach(function(st){ var x=L.v[st.t]; if(x){ st.live=x; st.price=x.price; st.sma200=x.sma200; st.vol30=x.vol30; st.rsi14=x.rsi14; st.adx14=x.adx14; st.rs=x.rs; st.rs6=x.rs6; st.rs12=x.rs12; } });
+  D.meta.live=L; refreshFigures(); calcEmpty(); renderMood();
 }
+/* ---------- company figures and earnings dates (data/watchlist.json, from SEC reports) ---------- */
+var WATCH_STORE='hissePuanlayici.watch', HAND_DAYS=90, EARN_WARN=14, DAY=86400000;
+var HAND=STOCKS.map(function(st){ var o={}; for(var k in st) o[k]=st[k]; return o; });
+function daysSince(d){ var x=Date.parse(d); return isFinite(x) ? Math.floor((Date.now()-x)/DAY) : null; }
+// Rebuild every fundamental from three inputs: the page read by hand, the SEC figures and the live price.
+// Analyst estimates exist only in the hand-read page. They follow the price and expire after HAND_DAYS.
+function refreshFigures(){
+  if(CUSTOM) return;
+  STOCKS.forEach(function(st,i){
+    var h=HAND[i], x=st.live, w=D.meta.watch && D.meta.watch.by[st.t], age=daysSince(h.date), old=age!==null && age>HAND_DAYS;
+    // price change since the page was read
+    var g= x && x.at0 && x.day0===h.date ? x.price/x.at0 : 1;
+    ['mc','fpe','peg','pfcf','eve'].forEach(function(k){ st[k]= h[k]==null ? null : h[k]*g; });
+    ['frg','feg','cagr','roic','pio','opm','nde','dil','ic','fcf','eps'].forEach(function(k){ st[k]=h[k]; });
+    st.date=h.date; st.edate=h.date; st.warn=h.warn; st.av=false;
+    st.z= h.z;
+    if(w && w.end){
+      // without a live price, use the market cap of the hand-read page
+      var split=(x && x.split)||1, f=fromSec(w, x ? x.price : h.mc*1000/w.sh, D.meta.watch.asof, split);
+      ['mc','fcf','eps','pfcf','eve','nde','z','roic','cagr','pio','opm','dil','ic'].forEach(function(k){ if(f[k]!=null) st[k]=f[k]; else if(old) st[k]=null; });
+      if(st.fcf!==null && st.fcf<=0) st.pfcf=null;
+      st.date=D.meta.watch.asof; st.end=w.end;
+    } else if(h.hwarn) st.warn=h.hwarn;
+    st.earn=(w && w.earn)||null;
+    var e=EST.v[st.t], ea=e ? daysSince(e.day) : null, c=EST.cal && EST.cal.by[st.t];
+    // a date the company announced wins over the calendar, the calendar wins over last year's date
+    if(c && c>=new Date().toISOString().slice(0,10) && (!st.earn || (st.earn.est && c>st.earn.last))) st.earn={d:c, est:true, last:st.earn?st.earn.last:'', cal:true};
+    var px= x ? x.price : w && w.end ? h.mc*1000/w.sh : null, fpe= e && ea<=HAND_DAYS && px ? px/e.eps : null;
+    // an EPS in another currency or share unit gives a P/E far from the hand-read one: ignore it
+    if(fpe!==null && fpe>0 && (h.fpe==null || (fpe<h.fpe*g*3 && fpe>h.fpe*g/3))){
+      st.fpe=fpe; st.frg=e.rg; st.feg=e.eg; st.peg= e.eg>0 ? fpe/e.eg : null; st.edate=e.day; st.av=true;
+      if(st.earn && st.earn.last>e.day) st.warn=(st.warn?st.warn+'; ':'')+'analyst estimates were read before the last earnings report';
+    }
+    else if(old){ st.fpe=st.peg=st.frg=st.feg=null; }
+    else if(st.earn && st.earn.last>h.date) st.warn=(st.warn?st.warn+'; ':'')+'analyst estimates were read before the last earnings report';
+  });
+}
+/* ---------- analyst estimates (Alpha Vantage, the viewer's own free key) ---------- */
+var EST_STORE='hissePuanlayici.est', EST_DAILY=24, EST_FRESH=7, EST={v:{}};
+try{ var es0=JSON.parse(localStorage.getItem(EST_STORE)); if(es0 && es0.v) EST=es0; }catch(e){}
+function saveEst(){ try{ localStorage.setItem(EST_STORE, JSON.stringify(EST)); return true; }catch(e){ return false; } }
+// next-12-month EPS and next-year growth from the fiscal-year estimates
+function parseEst(j){
+  var today=new Date().toISOString().slice(0,10);
+  var fy=j.estimates.filter(function(x){ return /fiscal year/i.test(x.horizon); }).map(function(x){ return {d:x.date, e:num(x.eps_estimate_average), r:num(x.revenue_estimate_average)}; })
+    .filter(function(x){ return x.e!==null; }).sort(function(a,b){ return a.d<b.d?-1:1; });
+  var i=0; while(i<fy.length && fy[i].d<today) i++;
+  var a=fy[i], b=fy[i+1]; if(!a) return null;
+  var left=Math.min(1,(Date.parse(a.d)-Date.parse(today))/DAY/365);
+  var p= b ? a : fy[i-1], q= b || a;   // growth: the later year against the year before it
+  function gr(m,n){ return m>0 && n!==null ? (n/m-1)*100 : null; }
+  return {day:today, eps: b ? a.e*left+b.e*(1-left) : a.e, eg: p?gr(p.e,q.e):null, rg: p?gr(p.r,q.r):null};
+}
+function estMsg(t,c){ var m=document.getElementById('estMsg'); m.textContent=t; m.className='msg'+(c?' '+c:''); }
+function estStatus(){
+  if(!EST.key) return estMsg('No key saved. Hand-read estimates are used until they are '+HAND_DAYS+' days old.');
+  var n=STOCKS.filter(function(st){ return st.av; }).length;
+  estMsg('Estimates in use for '+n+' of '+STOCKS.length+' stocks. Requests today: '+(EST.day===new Date().toISOString().slice(0,10)?EST.n:0)+' of '+EST_DAILY+'.','ok');
+}
+var estBusy=false;
+function updateEst(){
+  if(CUSTOM || estBusy || !EST.key) return;
+  estBusy=true;
+  var today=new Date().toISOString().slice(0,10), jobs=[], url='https://www.alphavantage.co/query?apikey='+encodeURIComponent(EST.key)+'&function=';
+  if(EST.day!==today){ EST.day=today; EST.n=0; }
+  if(!EST.cal || daysSince(EST.cal.day)>=3) jobs.push(null);
+  STOCKS.filter(function(st){ var e=EST.v[st.t], d=e||(EST.no||{})[st.t]; return !d || daysSince(d.day)>=EST_FRESH; })
+    .sort(function(a,b){ var p=(EST.v[a.t]||{}).day||'', q=(EST.v[b.t]||{}).day||''; return p<q?-1:p>q?1:0; }).forEach(function(st){ jobs.push(st.t); });
+  function end(bad){
+    estBusy=false; saveEst(); refreshFigures(); estStatus(); if(bad) estMsg(bad,'bad');
+  }
+  function next(){
+    if(!jobs.length || EST.n>=EST_DAILY) return end();
+    var t=jobs.shift(); EST.n++;
+    estMsg('Updating analyst estimates… '+(t||'earnings calendar'));
+    fetch(url+(t ? 'EARNINGS_ESTIMATES&symbol='+encodeURIComponent(t) : 'EARNINGS_CALENDAR&horizon=3month')).then(readResp).then(function(x){
+      if(!EST.key){ estBusy=false; return; }
+      if(t){
+        if(x.j && Array.isArray(x.j.estimates)){
+          var e=parseEst(x.j);
+          if(e) EST.v[t]=e; else (EST.no=EST.no||{})[t]={day:today};
+        } else if(x.j && !Object.keys(x.j).length) (EST.no=EST.no||{})[t]={day:today};
+        else return end('Alpha Vantage: '+x.t.replace(/\s+/g,' ').split(EST.key).join('••••').slice(0,200));
+      } else if(/^symbol,/.test(x.t)){
+        var by={}, my={}, hd=x.t.split(/\r?\n/,1)[0].split(','), di=hd.indexOf('reportDate')-hd.length; STOCKS.forEach(function(st){ my[st.t]=1; });
+        // count columns from the end: a company name can contain a comma
+        x.t.split(/\r?\n/).slice(1).forEach(function(l){ var c=l.split(','), k=c[0].replace('-','.'), d=c[c.length+di]; if(my[k] && /^\d{4}-\d\d-\d\d$/.test(d) && (!by[k] || d<by[k])) by[k]=d; });
+        EST.cal={day:today, by:by};
+      } else return end('Alpha Vantage: '+x.t.replace(/\s+/g,' ').split(EST.key).join('••••').slice(0,200));
+      saveEst(); setTimeout(next, 1300);   // the free key allows about one request per second
+    }).catch(function(){ end('Could not reach Alpha Vantage (network or browser blocked the request).'); });
+  }
+  next();
+}
+function applyWatch(j){
+  if(CUSTOM || !j || !Array.isArray(j.stocks) || !j.asof) return false;
+  var by={}; j.stocks.forEach(function(u){ if(u && u.t) by[u.t]=u; });
+  D.meta.watch={asof:j.asof, by:by}; refreshFigures();
+  return true;
+}
+// days until the next earnings report, counted in New York dates; null when unknown
+function earnIn(st){
+  if(!st.earn || !st.earn.d) return null;
+  var today= fET ? et(new Date()).ymd : new Date().toISOString().slice(0,10);
+  return Math.round((Date.parse(st.earn.d)-Date.parse(today))/DAY);
+}
+function earnText(st){
+  var n=earnIn(st), a=st.earn && st.earn.est ? '~' : '';
+  if(n===null || n < (a?-21:0)) return '';
+  if(n<=0) return a ? 'Earnings any day now' : 'Earnings today';
+  return 'Earnings in '+a+n+(n===1?' day':' days');
+}
+function earnTag(st){
+  var n=earnIn(st), t=earnText(st);
+  if(!t || n>EARN_WARN) return '';
+  return ' <span class="tag earn" title="'+esc(st.earn.d+(st.earn.cal?', from the Alpha Vantage calendar, may still change':st.earn.est?', estimated from last year\'s date, can be off by a week':', announced by the company'))+'">'+t+'</span>';
+}
+// the scheduled update is pushed by a workflow, which does not rebuild GitHub Pages: read the repository copy first
+function loadRepo(file){
+  function load(url){ return fetch(url,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
+  return load('https://raw.githubusercontent.com/atlas33/Stock-scorer/main/'+file).catch(function(){ return load(file); });
+}
+try{ applyWatch(JSON.parse(localStorage.getItem(WATCH_STORE))); }catch(e){}
+if(!CUSTOM) loadRepo('data/watchlist.json').then(function(j){
+  var had=D.meta.watch && D.meta.watch.asof;
+  if(!applyWatch(j)) return;
+  try{ localStorage.setItem(WATCH_STORE, JSON.stringify(j)); }catch(e){}
+  if(j.asof!==had && document.getElementById('results').style.display!=='none') render(true);
+}).catch(function(){});
 try{ var L0=JSON.parse(localStorage.getItem(LIVE_STORE)); if(L0 && L0.v && L0.at) applyLive(L0); }catch(e){}
 function rsi14(c){
   if(c.length<15) return null;
@@ -936,10 +1081,10 @@ var SCOUT_STORE='hissePuanlayici.scout', SCOUT_DEEP=80;
 // turn one SEC row and a price into the page's stock format; amounts in the file are in millions
 function fromSec(u, price, asof, split){
   var sh=u.sh*(split||1), cap=price*sh, debt=u.debt, net, st={t:u.t, name:u.n, sec:u.sec, date:asof, peg:null, fpe:null, frg:null, feg:null, man:[]};
-  // no debt and no interest anywhere in the report: count as debt-free
-  if(debt===null && u.ic===null) debt=0;
+  // no debt line, and no interest or interest below 2% of EBITDA: count as debt-free
+  if(debt===null && (u.ic===null || u.ic>50)) debt=0;
   net = debt===null ? null : debt-(u.cash||0);
-  st.mc=cap/1000; st.fcf=u.fcf/1000; st.eps=u.ni/sh; st.pfcf=cap/u.fcf; st.pe=cap/u.ni;
+  st.mc=cap/1000; st.fcf=u.fcf===null?null:u.fcf/1000; st.eps=u.ni/sh; st.pfcf=u.fcf>0?cap/u.fcf:null; st.pe=cap/u.ni;
   st.eve = u.ebitda>0 && net!==null && cap+net>0 ? (cap+net)/u.ebitda : null;
   st.nde = net===null ? null : net<=0 ? 0 : u.ebitda>0 ? net/u.ebitda : null;
   st.z = u.z0!==null && u.tl ? u.z0+0.6*cap/u.tl : null;
@@ -961,9 +1106,7 @@ function scan(say){
   var a=alpacaKeys(), day=86400000, now=Date.now(), end=new Date(now-16*60000).toISOString(), U, by={}, fac={};
   function iso(d){ return new Date(now-d*day).toISOString(); }
   say('Loading company reports…');
-  function load(url){ return fetch(url,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }); }
-  // the weekly update is pushed by a workflow, which does not rebuild GitHub Pages: read the repository copy first
-  return load('https://raw.githubusercontent.com/atlas33/Stock-scorer/main/data/universe.json').catch(function(){ return load('data/universe.json'); }).catch(function(){
+  return loadRepo('data/universe.json').catch(function(){
     var e=new Error('The company report file could not be loaded. The scan works on the GitHub Pages copy: atlas33.github.io/Stock-scorer'); e.kind='text'; throw e;
   }).then(function(j){
     U=j; var have={}; STOCKS.forEach(function(st){ have[st.t]=1; });
@@ -1024,14 +1167,20 @@ function fetchLive(say){
   var end=new Date(Date.now()-16*60000).toISOString(), start=new Date(Date.now()-400*86400000).toISOString();
   // 400 calendar days hold about 275 trading days
   var want=(syms.length+extra.length)*275;
-  return getBars(a, syms.concat(extra), start, end, 'split', null, say && function(n){ say(Math.min(1,n/want)); }).then(function(r){
-    var v={}, miss=[], old={};
+  // unadjusted prices since the last reports show stock splits that the SEC share counts do not include yet
+  var W=D.meta.watch && D.meta.watch.by, raw=W ? getBars(a, syms, new Date(Date.now()-215*DAY).toISOString(), end, 'raw').catch(function(){ return {acc:{}}; }) : Promise.resolve({acc:{}});
+  return Promise.all([getBars(a, syms.concat(extra), start, end, 'split', null, say && function(n){ say(Math.min(1,n/want)); }), raw]).then(function(R){
+    var r=R[0], v={}, miss=[], old={};
     for(var q in r.acc) r.acc[q].sort(function(p,w){ return p.t<w.t?-1:1; });
     var spc=closes(r.acc.SPY||[]), m6=ret(spc,126), m12=ret(spc,252);
     syms.forEach(function(sy){
       var bars=r.acc[sy]||[];
       if(!bars.length){ miss.push(sy); return; }
       v[sy]=barStats(bars, m6, m12);
+      if(W && W[sy] && W[sy].filed) v[sy].split=splitSince(bars, R[1].acc[sy], W[sy].filed);
+      // close on the day the analyst estimates were read
+      var h=HAND.filter(function(o){ return o.t===sy; })[0], b0=h && h.date ? bars.filter(function(b){ return b.t.slice(0,10)<=h.date; }).pop() : null;
+      if(b0){ v[sy].day0=h.date; v[sy].at0=b0.c; }
     });
     if(!Object.keys(v).length){ var e2=new Error('empty'); e2.kind='empty'; throw e2; }
     extra.forEach(function(k){ var b=r.acc[k]; if(b && b.length) old[k]=b[b.length-1].c; });
@@ -1078,9 +1227,16 @@ function renderLabel(){
   if(LV){
     var nl=Object.keys(LV.v).length;
     h += '<span class="tag real">live</span> <b>Price, 200-day SMA, 30-day volume, return vs S&amp;P 500, ADX(14), RSI(14):</b> Alpaca '+(LV.feed==='sip'?'(all US exchanges, 15-min delayed)':'(IEX only: volume is a small share of the total, so dollar volume reads too low and its filter is not reliable)')+', fetched '+esc(fmtTR(new Date(LV.at)))+' Turkey time · '+nl+' stocks'+(LV.missing.length?' · no data: '+esc(LV.missing.join(', ')):'')+'<br>';
-    h += '<b>Fundamentals</b> (PEG, P/E, P/FCF, ROIC, growth, margins, debt, Piotroski, Altman Z): not live, Alpaca does not provide them. ';
   }
-  h += '<b>'+(LV?'Fundamentals date':'Data date')+':</b> '+esc(D.meta.asofLabel||D.meta.asof||'?')+(D.meta.loaded?'':' <span style="color:var(--muted)">(some pages older, see ⚠)</span>')+' · <b>Source:</b> '+esc(D.meta.source)+' · '+STOCKS.length+' stocks';
+  var WT=D.meta.watch, late=0;
+  if(WT){
+    var nav=STOCKS.filter(function(st){ return st.av; }).length;
+    var ns=STOCKS.filter(function(st){ return st.end; }), rest=STOCKS.filter(function(st){ return !st.end; }).map(function(st){ return st.t; });
+    late=STOCKS.filter(function(st){ return daysSince(st.edate)>HAND_DAYS; }).length;
+    h += '<span class="tag real">SEC</span> <b>P/FCF, EV/EBITDA, ROIC, past growth, margins, debt, Piotroski, Altman Z:</b> official company reports, checked '+esc(WT.asof)+' (every weekday) · '+ns.length+' stocks'+(rest.length?' · not available for '+esc(rest.join(', '))+', older hand-read values are used':'')+'<br>';
+    h += '<b>PEG, forward P/E and analyst growth estimates</b> are not in SEC reports. '+(nav?'Alpha Vantage supplies them for '+nav+' of '+STOCKS.length+' stocks (growth = next fiscal year); the rest were read by hand':'They were read by hand')+(LV?' and follow the live price':'')+'. '+(nav?'':'A free Alpha Vantage key in ⚙ refreshes them. ')+'After '+HAND_DAYS+' days they are dropped and their weight is redistributed.'+(late?' <span class="warnmark">⚠ Dropped now for '+late+' of '+STOCKS.length+' stocks.</span>':'')+'<br>';
+  } else if(LV) h += '<b>Fundamentals</b> (PEG, P/E, P/FCF, ROIC, growth, margins, debt, Piotroski, Altman Z): the SEC file could not be loaded, hand-read values are used. ';
+  h += '<b>'+(WT?'Hand-read values':LV?'Fundamentals date':'Data date')+':</b> '+esc(D.meta.asofLabel||D.meta.asof||'?')+(D.meta.loaded?'':' <span style="color:var(--muted)">(some pages older, see ⚠)</span>')+' · <b>Source:</b> '+esc(D.meta.source)+' · '+STOCKS.length+' stocks';
   if(!D.meta.sample){
     if(nMan) h += '<br><span class="tag">sample</span> '+nMan+' hand-entered value'+(nMan>1?'s':'')+' ('+esc(tk.join(', '))+'). Those stocks carry the tag.';
     if(empty.length) h += '<br><span class="tag">sample</span> Not in source for any stock, shown n/a: '+esc(empty.map(function(k){return names[k]||k;}).join(', '))+'. Their weight is redistributed and their filters are skipped.';
@@ -1368,6 +1524,15 @@ document.getElementById('w100').onclick=function(){
   S.crits.forEach(function(s){ if(s.on) s.w=Math.round(s.w*100/t*10)/10; });
   save(); renderCrits();
 };
+$('estKey').value=EST.key||'';
+$('estSave').onclick=function(){
+  var k=$('estKey').value.trim(); if(!k){ estMsg('Paste a key first.','bad'); return; }
+  if(CUSTOM){ estMsg('Estimates are used only with the built-in data.','bad'); return; }
+  EST.key=k; if(!saveEst()){ estMsg('This browser does not allow saving (storage blocked).','bad'); return; }
+  updateEst();
+};
+$('estDel').onclick=function(){ EST={v:{}}; try{ localStorage.removeItem(EST_STORE); }catch(e){} $('estKey').value=''; refreshFigures(); estStatus(); };
+refreshFigures(); estStatus(); updateEst();
 renderFilters(); renderCrits(); renderMood(); renderLog(); renderScout();
 })();
 </script>

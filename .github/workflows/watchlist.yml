@@ -1,0 +1,32 @@
+name: Update watchlist
+
+# Rebuilds data/watchlist.json (figures and earnings dates of the listed stocks) from the free SEC EDGAR APIs. Needs no key.
+on:
+  schedule:
+    - cron: "43 11 * * 1-5"   # weekdays 11:43 UTC, before the US market opens
+  workflow_dispatch:
+  pull_request:
+    paths: ["scripts/**", ".github/workflows/watchlist.yml"]
+
+permissions:
+  contents: write
+
+concurrency: watchlist-${{ github.event_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild
+        run: python3 scripts/build_watchlist.py
+      - name: Save when changed
+        if: github.event_name != 'pull_request'
+        run: |
+          git add data/watchlist.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update watchlist figures"
+          git push
