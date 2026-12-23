@@ -141,9 +141,9 @@ def debt(f, end):
     return f.at(["LongTermDebt", "DebtInstrumentCarryingAmount", "ConvertibleNotesPayable"], end)
 
 
-def shares(f, end):
+def shares(f, end, tag="WeightedAverageNumberOfDilutedSharesOutstanding"):
     """Diluted average shares of the newest quarter, and one year before from the same filing."""
-    rows = [x for x in f.g.get("WeightedAverageNumberOfDilutedSharesOutstanding", {}).get("units", {}).get("shares", [])
+    rows = [x for x in f.g.get(tag, {}).get("units", {}).get("shares", [])
             if x.get("start")]
     now = [x for x in rows if near(D(x["end"]), end)]
     if not now:
@@ -211,11 +211,20 @@ def company(cik, sub):
     if not j or "us-gaap" not in j.get("facts", {}):
         return None
     f = Facts(j["facts"])
+    out = figures(f, date.today())
+    return out and {"t": sub["t"], "n": sub["n"], "sec": sub["sec"], **out}
+
+
+def figures(f, today, loose=False):
+    """The numbers of one company from the facts in f, or None when it is unprofitable, stale or incomplete.
+
+    loose scales the year-to-date capex to a full year when no annual figure exists.
+    """
     ends = [e for t in OCF for s, e, _, _ in f.items(t) if s]
     if not ends:
         return None
     end = max(ends)
-    if (date.today() - end).days > MAX_AGE:
+    if (today - end).days > MAX_AGE:
         return None
     a = snapshot(f, end)
     b = snapshot(f, end - timedelta(365))
@@ -226,9 +235,14 @@ def company(cik, sub):
     capex_old = a["capex"] is None
     if capex_old:
         yr = [i for t in CAPEX for i in f.items(t) if i[0] and (i[1] - i[0]).days >= 340 and (end - i[1]).days < 740]
-        if not yr:
+        ytd = [i for t in CAPEX for i in f.items(t) if i[0] and 80 <= (i[1] - i[0]).days < 340 and (end - i[1]).days < 130] if loose else []
+        if yr:
+            a["capex"] = max(yr, key=lambda i: i[1])[2]
+        elif ytd:
+            y = max(ytd, key=lambda i: (i[1], i[1] - i[0]))
+            a["capex"] = y[2] * 365 / (y[1] - y[0]).days
+        else:
             return None
-        a["capex"] = max(yr, key=lambda i: i[1])[2]
     fcf = a["ocf"] - a["capex"]
     if fcf <= 0:
         return None
@@ -252,7 +266,7 @@ def company(cik, sub):
     def r(x, n=2):
         return None if x is None else round(x, n)
     M = 1e6
-    out = {"t": sub["t"], "n": sub["n"], "sec": sub["sec"], "end": end.isoformat(), "filed": filed,
+    out = {"end": end.isoformat(), "filed": filed,
             "sh": r(sh / M, 3), "ni": r(a["ni"] / M), "fcf": r(fcf / M), "ebitda": r(ebitda / M) if ebitda else None,
             "debt": r(dbt / M) if dbt is not None else None, "cash": r(cash / M) if cash is not None else None,
             "tl": r(liab / M) if liab else None, "z0": r(z0, 3), "roic": r(roic, 1), "cagr": r(cagr(f), 1),

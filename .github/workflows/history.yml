@@ -1,0 +1,36 @@
+name: Update backtest reports
+
+# Rebuilds data/history.json from the free SEC EDGAR APIs. Needs no key.
+on:
+  schedule:
+    - cron: "17 5 20 2,5,8,11 *"   # after most quarterly reports are in
+  workflow_dispatch:
+  pull_request:
+    paths: ["scripts/**", ".github/workflows/history.yml"]
+
+permissions:
+  contents: write
+
+concurrency: history-${{ github.event_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Quick check on three companies, one of them delisted
+        run: python3 scripts/build_history.py --cik 320193 1045810 718877 --out /tmp/check.json && test "$(grep -c '"t"' /tmp/check.json)" = 3
+      - name: Full rebuild
+        if: github.event_name != 'pull_request'
+        run: python3 scripts/build_history.py
+      - name: Save when changed
+        if: github.event_name != 'pull_request'
+        run: |
+          git add data/history.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update backtest reports"
+          git pull --rebase
+          git push
