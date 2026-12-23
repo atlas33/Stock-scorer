@@ -153,6 +153,16 @@ table.mini th:last-child,table.mini td:last-child{text-align:right}
 table.mini th:nth-child(2),table.mini td:nth-child(2),table.mini th:nth-child(3),table.mini td:nth-child(3){text-align:right}
 table.mini th:first-child,table.mini td:first-child{text-align:left}
 
+/* backtest */
+#btBox th{white-space:normal}
+#btBox h3{font-size:14px;margin:16px 0 4px}
+.btv{font-weight:700;margin:8px 0 4px}
+.btchart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.btchart text{fill:var(--muted);font-size:12px}
+.btleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+.btleg b{color:var(--text)}
+.btleg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
+
 /* market status bar */
 .mkt{display:flex;align-items:flex-start;gap:10px;width:100%;margin:0 0 10px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);font-size:14px;text-align:left;background:var(--panel2);color:var(--text)}
 .mkt .dot{width:11px;height:11px;border-radius:50%;flex:none;margin-top:5px;background:var(--muted)}
@@ -287,6 +297,14 @@ body.setopen .drawer{transform:none;visibility:visible}
     <div class="tblwrap" id="logBox"></div>
     <div class="btns"><button type="button" class="small" id="logCopy">Copy log (CSV)</button><button type="button" class="small" id="logClear">Clear log</button></div>
     <div class="msg" id="logMsg"></div>
+  </details>
+
+  <details class="card fold">
+    <summary><h2>7 · Backtest</h2><span class="mood" id="btTag">not run</span></summary>
+    <div class="note" style="margin-bottom:8px">Would this score have picked better stocks in the past? The test goes back to 2017. Every month it scores US companies with only the reports that were public on that day, using your filters, criteria and weights, and buys the top of the list. It needs your Alpaca keys and takes a few minutes.</div>
+    <div class="btns" style="margin:0 0 6px"><button type="button" class="small" id="btBtn">Run the test</button><button type="button" class="small" id="btCopy" style="display:none">Copy result</button></div>
+    <div class="msg" id="btMsg"></div>
+    <div id="btBox"></div>
   </details>
 
   <div class="wsum" id="wsum"><span>Weight</span><div class="bar"><i id="wbar"></i></div><b id="wval">100%</b></div>
@@ -1534,6 +1552,13 @@ $('estSave').onclick=function(){
 $('estDel').onclick=function(){ EST={v:{}}; try{ localStorage.removeItem(EST_STORE); }catch(e){} $('estKey').value=''; refreshFigures(); estStatus(); };
 refreshFigures(); estStatus(); updateEst();
 renderFilters(); renderCrits(); renderMood(); renderLog(); renderScout();
+// the backtest lives in its own file; the page works without it
+var bt=document.createElement('script'); bt.src='backtest.js';
+bt.onload=function(){ window.initBacktest({scoreStock:scoreStock, rankRows:rankRows, fromSec:fromSec, alpacaKeys:alpacaKeys, liveError:liveError, readResp:readResp, esc:esc, setMsg:setMsg,
+  settings:function(){ return S; }, critName:function(k){ return CRIT_DEF.filter(function(c){ return c.k===k; })[0].n; },
+  settingsKey:function(){ return JSON.stringify([S.crits, S.flts, S.missingFilter, S.exclFin, S.secMax, S.posN]); }}); };
+bt.onerror=function(){ setMsg('btMsg','The backtest works only on the GitHub Pages copy: atlas33.github.io/Stock-scorer','bad'); };
+document.body.appendChild(bt);
 })();
 </script>
 </body>
