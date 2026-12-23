@@ -92,7 +92,7 @@ button.small{padding:7px 11px;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px}
 th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0;background:var(--panel)}
-th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3),th:last-child,td:last-child,tr.det td{text-align:left}
+th:nth-child(2),td:nth-child(2),th:last-child,td:last-child,tr.det td{text-align:left}
 tr.r{cursor:pointer}
 tr.r:hover td{background:#152030}
 tr.fail td{color:#7d8794}
@@ -106,10 +106,9 @@ td.tk{font-weight:700;color:var(--text)}
 .rsi.ob{color:var(--bad);font-weight:700}
 .rsi.os{color:var(--accent2);font-weight:700}
 .rsi.na{color:var(--muted)}
-.rsi small,.flag{display:block;font-size:10.5px;line-height:1.25;font-weight:600}
+.rsi small{display:block;font-size:10.5px;line-height:1.25;font-weight:600}
 .adx.weak{color:var(--muted)}
 .adx.strong{color:var(--good);font-weight:700}
-.flag{color:var(--warn)}
 .flaghd{margin:14px 0 2px;padding-top:12px;border-top:1px dashed var(--line);font-size:14px;color:var(--warn)}
 .sc{display:inline-block;min-width:30px;padding:1px 4px;border-radius:5px}
 tr.det td{background:#0f151d;white-space:normal;text-align:left;padding:10px 8px}
@@ -186,7 +185,7 @@ table.mini th:first-child,table.mini td:first-child{text-align:left}
 .tag.real{background:#173d2c;color:var(--good)}
 .dlabel.smp{border-color:#7a5520}
 /* tabs */
-.pane[hidden],#cmp[hidden],#info[hidden],#cards[hidden],#tblBox[hidden],.banner[hidden],.chgbox[hidden]{display:none}
+.pane[hidden],#cmp[hidden],#info[hidden],.banner[hidden],.chgbox[hidden]{display:none}
 .tabs{display:flex;position:sticky;top:0;z-index:6;margin:0 -12px 12px;padding:0 8px;background:var(--bg);border-bottom:1px solid var(--line)}
 .tabs button{flex:1 1 auto;min-height:46px;padding:0 4px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);font-size:14px;font-weight:600}
 .tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
@@ -221,9 +220,6 @@ button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .prof button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
 .shows{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;margin:4px 0 6px}
 #cmpBtn{min-height:44px;margin-left:auto}
-.star{padding:0;border:0;background:none;color:var(--muted);font-size:21px;line-height:1}
-.star[aria-pressed=true]{color:#ffd24a}
-td.tk .star{font-size:17px;padding:2px 6px 2px 0}
 #cmp{margin:0 0 12px;padding:12px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .chips button{min-height:40px;padding:6px 12px;background:var(--panel)}
@@ -239,29 +235,28 @@ td.tk .star{font-size:17px;padding:2px 6px 2px 0}
 .rsch label small{margin-left:auto;white-space:nowrap;color:var(--muted)}
 .rsch textarea{width:100%;min-height:84px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 8px;font:inherit;font-size:16px;resize:vertical}
 .rsch a{display:inline-block;padding:8px 0;color:var(--accent2);font-size:13.5px}
-/* phone: one card per stock */
-.sk{position:relative;border-top:1px solid var(--line)}
-.sk>.star{position:absolute;right:0;top:10px;width:40px;height:44px}
-.sk>.skb{padding-right:44px}
-.skb{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 8px;align-items:center;width:100%;min-height:64px;padding:10px 0;border:0;border-radius:0;background:none;text-align:left}
-.skb .rk1{color:var(--muted);font-size:13px}
-.skb .nm1{font-size:16px;font-weight:700}
-.skb .nm1 small{display:block;font-size:12.5px;font-weight:400;color:var(--muted)}
-.skb .sc1{text-align:right;font-size:20px;font-weight:800;line-height:1.2}
-.skb .sc1 small{display:block;font-size:12.5px;font-weight:400;color:var(--muted)}
-.skb .w1{grid-column:2/4;font-size:12.5px;color:var(--warn)}
-.skb .w1.no{color:#ff8f9b}
-.skb .w1 i{font-style:normal;color:var(--muted)}
-.sk.fail .nm1,.sk.fail .sc1{opacity:.6}
-.sk .dcard{position:static;max-width:none;padding:2px 0 14px}
-.sk .dgrid{max-width:none}
-td.tk .nt{font-weight:400;color:var(--muted)}
-.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px;text-align:center}
-.cats div{background:var(--panel2);border-radius:8px;padding:5px 2px;font-size:15px;font-weight:700}
+/* ranking: one row per stock, never wider than the screen */
+table.rank{min-width:0;table-layout:fixed}
+.rank .c1{width:30px}.rank .c3{width:70px}.rank .c4,.rank .c6{width:56px}.rank .c8{width:24%}
+.rank td{white-space:normal}
+.rank th:nth-child(3),.rank td:nth-child(3){text-align:right}
+.rank th{position:static}
+.rank td.tk{font-size:14.5px;line-height:1.25}
+.rank td.tk .tag{margin-left:0;white-space:normal}
+.rank td.tk .warnmark{display:inline-block}
+.rank .secsub{display:block;font-size:11.5px;font-weight:400;color:var(--muted)}
+.rank .score{font-size:18px}
+.rank .el small{display:block;margin-top:3px;font-size:11.5px;line-height:1.25;color:var(--muted)}
+.rank .el .mid{background:#3a3217}
+.rank tr.r:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+.dtop{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
+.dtop h3{flex:1;margin:0;padding-top:6px}
+.star{flex:none;min-height:40px;padding:6px 10px;font-size:13px}
+.star[aria-pressed=true]{color:#ffd24a;border-color:#7a6420}
 .mid{color:var(--warn)}
+.tm{margin:0 0 8px}
 .tm .rsi small{display:inline;margin-left:4px}
-.w1l{margin:0 0 10px;padding-left:18px;font-size:13px;color:var(--warn)}
-.cats span{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.w1l{margin:0 0 10px!important;color:var(--warn)}
 .msg{font-size:12.5px;margin-top:6px;color:var(--muted);min-height:1em}
 .msg.ok{color:var(--good)}.msg.bad{color:var(--warn)}
 @media (prefers-reduced-motion:reduce){#go #goFill{transition:none!important}}
@@ -269,13 +264,31 @@ td.tk .nt{font-weight:400;color:var(--muted)}
 .livebar button{min-height:44px}
 .livebar .msg{margin:0;flex:1;min-width:200px}
 @media (max-width:620px){
-  .hs,.hc{display:none}
+  #results{padding-left:10px;padding-right:10px}
+  .rank th,.rank td{padding:9px 2px}
+  .rank th{font-size:10.5px;letter-spacing:.2px}
+  .rank .c1{width:16px}.rank .c3{width:39px}.rank .c4{width:31px}.rank .c6{width:34px}.rank .c8{width:69px}
+  .rank th:last-child,.rank td.el{padding-left:6px;padding-right:0}
+  .rank .secsub{font-size:10.3px}
+  .rank .pill{padding:2px 4px;font-size:10.5px}
+  .rank .el small{font-size:10.5px}
+  .rank .dcard{position:static;max-width:none}
+  .rank .dgrid{max-width:none}
   table{min-width:0;font-size:13px}
   th,td{padding:8px 4px}
-  td.el{white-space:normal;min-width:70px}
   .rsi small{font-size:9.5px;white-space:normal;max-width:58px;margin-left:auto}
   .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
   .flt{grid-template-columns:28px 1fr 64px 92px}
+}
+@media (max-width:392px){.rank .secsub{font-size:9px}}
+@media (max-width:370px){.rank .par{display:none}.rank .secsub{font-size:8.8px}.rank .el small{font-size:9.5px}}
+@media (max-width:350px){
+  #results{padding-left:4px;padding-right:4px}
+  .rank .c3{width:34px}.rank .c4{width:27px}.rank .c6{width:29px}.rank .c8{width:58px}
+  .rank th{font-size:9px;letter-spacing:0}
+  .rank td{font-size:12px}.rank .score{font-size:16px}
+  .rank .pill{font-size:8.5px;padding:2px 3px}
+  .rank .secsub{font-size:7.8px}.rank .el small{font-size:8.5px}
 }
 @media (max-width:620px){
   .fields{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -299,7 +312,7 @@ td.tk .nt{font-weight:400;color:var(--muted)}
     <div id="info" hidden>
       <div class="dlabel" id="dlabel"></div>
       <div class="note" id="rsum"></div>
-      <div class="legend">Val = Valuation · Gro = Growth · Qual = Quality · Mom = price performance vs S&amp;P 500. ⚑ Flags = risk warnings, no points (OPM = low operating margin, Debt = high net debt/EBITDA, Dil = dilution). ADX = trend strength (&lt;20 sideways, ≥25 strong trend) and RSI = timing (&gt;70 overbought, &lt;30 oversold): notes only. Tap a stock to see where the points come from, weak sides and why it may be cheap. ⚠ = stale or suspect data. <span class="tag">sample</span> = value entered by hand or a placeholder, not taken from the source.</div>
+      <div class="legend">Val = Valuation · Gro = Growth · Qual = Quality · Mom = price performance vs S&amp;P 500. ⚠ next to a name = a risk warning (low operating margin, high debt, dilution) or a data problem. Tap a stock to see the reason, price, ADX, RSI, where the points come from, weak sides and why it may be cheap. ADX = trend strength (&lt;20 sideways, ≥25 strong trend) and RSI = timing (&gt;70 overbought, &lt;30 oversold): notes only. <span class="tag">sample</span> = value entered by hand or a placeholder, not taken from a market source.</div>
       <div class="note" id="datanote"></div>
     </div>
     <div class="rstat" id="rstat"></div>
@@ -312,11 +325,11 @@ td.tk .nt{font-weight:400;color:var(--muted)}
       <button type="button" class="small" id="cmpBtn" aria-expanded="false" aria-controls="cmp">Compare</button>
     </div>
     <div id="cmp" hidden></div>
-    <div class="tblwrap" id="tblBox"><table>
-      <thead><tr><th>#</th><th>Stock</th><th class="hs">Sector</th><th>Score</th><th>Val</th><th>Gro</th><th>Qual</th><th>Mom</th><th>Flags</th><th>ADX</th><th>RSI</th><th class="hc">Coverage</th><th>Filter</th></tr></thead>
+    <table class="rank">
+      <colgroup><col class="c1"><col><col class="c3"><col class="c4"><col class="c4"><col class="c6"><col class="c4"><col class="c8"></colgroup>
+      <thead><tr><th>#</th><th>Stock</th><th>Score</th><th>Val</th><th>Gro</th><th>Qual</th><th>Mom</th><th>Filter</th></tr></thead>
       <tbody id="tbody"></tbody>
-    </table></div>
-    <div id="cards" hidden></div>
+    </table>
   </div>
 
   <details class="card fold">
@@ -778,9 +791,12 @@ function detailCard(r){
   // biggest point losses first
   var weak=r.parts.filter(function(p){ return p.sc!==null && p.s.w>0 && p.sc<70; }).sort(function(a,b){ return b.s.w*(100-b.sc)-a.s.w*(100-a.sc); }).slice(0,4)
     .map(function(p){ return p.def.n+' is '+fmt(p.v,p.def.u)+', target '+target(p); });
-  weak=r.fails.map(function(f){ return 'Eliminated by filter: '+f; }).concat(weak, r.flags.filter(function(f){ return f.bad; }).map(function(f){ return 'Risk warning: '+f.def.n+' '+fmt(f.v,f.def.u); }));
+  weak=r.fails.map(function(f){ return 'Eliminated by filter: '+f; }).concat(weak);
   var ch=cheapReasons(r);
-  return '<div class="dcard"><h3>'+esc(st.t)+' <small>'+esc((st.name?st.name+' · ':'')+(st.sec||'sector unknown'))+' · score '+(r.score===null?'n/a':Math.round(r.score)+' / 100')+'</small></h3>'+
+  var w=warnings(r).slice(r.fails.length);
+  return '<div class="dcard"><div class="dtop"><h3>'+esc(st.t)+' <small>'+esc((st.name?st.name+' · ':'')+(st.sec||'sector unknown'))+' · score '+(r.score===null?'n/a':Math.round(r.score)+' / 100')+'</small></h3></div>'+
+    '<div class="note tm">Price: <b>'+(st.price==null?'n/a':'$'+st.price.toFixed(2))+'</b> · Trend strength (ADX): '+adxCell(st.adx14)+' · Timing (RSI): '+rsiCell(st.rsi14)+'</div>'+
+    (w.length?'<ul class="w1l">'+w.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>':'')+
     rows+
     '<h4>Weak sides</h4>'+(weak.length?list(weak):'<div class="note">Every criterion with data meets its target.</div>')+
     '<h4>Why it may be cheap</h4>'+(ch===null?'<div class="note">It does not look cheap by your valuation criteria.</div>':(ch.length?list(ch):'<div class="note">The numbers show no clear reason. Check the news and the latest report.</div>')+'<div class="note">Automatic, from the numbers on this page only. It does not read news or reports.</div>');
@@ -804,7 +820,6 @@ function renderCheck(rows){
   }
   document.getElementById('chgbox').innerHTML=h; document.getElementById('chgbox').hidden=false;
 }
-var MQ=window.matchMedia('(max-width:620px)');
 var OPEN={};   // stocks whose detail is open, kept when the list is drawn again
 // everything worth a warning, most important first
 function warnings(r){
@@ -851,22 +866,21 @@ var FAV_STORE='hissePuanlayici.fav', FAV=[], favOnly=false, RES=[], CMP=[], cmpO
 try{ var f0=JSON.parse(localStorage.getItem(FAV_STORE)); if(Array.isArray(f0)) FAV=f0.filter(function(t){ return typeof t==='string'; }); }catch(e){}
 function putFav(){ try{ localStorage.setItem(FAV_STORE, JSON.stringify(FAV)); }catch(e){} }
 function starBtn(t){
-  var on=FAV.indexOf(t)>=0, b=el('button',{type:'button','class':'star','aria-pressed':String(on),'aria-label':'Favorite '+t}, on?'★':'☆');
-  b.onclick=function(e){
-    e.stopPropagation();
+  var b=el('button',{type:'button','class':'star'});
+  function show(){ var on=FAV.indexOf(t)>=0; b.setAttribute('aria-pressed', String(on)); b.textContent=on?'★ Favorite':'☆ Add to favorites'; }
+  b.onclick=function(){
     var i=FAV.indexOf(t); if(i>=0) FAV.splice(i,1); else FAV.push(t);
-    putFav();
-    var y=FAV.indexOf(t)>=0; b.setAttribute('aria-pressed', String(y)); b.textContent=y?'★':'☆';
+    putFav(); show();
     if(favOnly) render(); else renderCmp();
   };
-  return b;
+  show(); return b;
 }
 function renderCmp(){
   var box=document.getElementById('cmp'), btn=document.getElementById('cmpBtn');
   btn.setAttribute('aria-expanded', String(cmpOpen)); box.hidden=!cmpOpen; if(!cmpOpen) return;
   var fav=RES.filter(function(r){ return FAV.indexOf(r.st.t)>=0; });
   CMP=CMP.filter(function(t){ return fav.some(function(r){ return r.st.t===t; }); });
-  if(fav.length<2){ box.innerHTML='<div class="note">Tap ☆ on two or more stocks in the list, then compare them here.</div>'; return; }
+  if(fav.length<2){ box.innerHTML='<div class="note">Open a stock and tap “☆ Add to favorites”. With two or more favorites you can compare them here.</div>'; return; }
   box.innerHTML='<div class="note">Choose 2 or 3 of your favorites. Green = more points for that line.</div><div class="chips"></div>';
   fav.forEach(function(r){
     var t=r.st.t, b=el('button',{type:'button','class':'small','aria-pressed':String(CMP.indexOf(t)>=0)},esc(t));
@@ -908,15 +922,13 @@ function cleanNotes(o){
 try{ NOTES=cleanNotes(JSON.parse(localStorage.getItem(NOTE_STORE))); }catch(e){}
 function putNotes(){ try{ localStorage.setItem(NOTE_STORE, JSON.stringify(NOTES)); return true; }catch(e){ return false; } }
 function noteCount(t){ var x=NOTES[t]; return x ? TASKS.filter(function(k){ return x[k[0]]; }).length : 0; }
-function noteTag(t){ var x=NOTES[t], n=noteCount(t); return n || (x && x.n.trim()) ? ' · ✎ '+n+'/'+TASKS.length : ''; }
-// changed() refreshes the ✎ count next to the stock
-function drawResearch(box, st, changed){
+function drawResearch(box, st){
   var t=st.t, x=NOTES[t]||{n:''};
   // foreign companies file other forms, so they get the full list of filings
   var form=st.end||!D.meta.watch ? '10-K' : '';
   box.innerHTML='<h4>My research</h4><a target="_blank" rel="noopener" href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK='+encodeURIComponent(t.replace('.','-'))+'&amp;type='+form+'">Open the '+(form?'annual reports':'filings')+' of '+esc(t)+' at the SEC ↗</a>';
   var msg=el('div',{'class':'msg'});
-  function store(){ NOTES[t]=x; if(!x.n && !noteCount(t)) delete NOTES[t]; var ok=putNotes(); msg.textContent=ok?'Saved in this browser.':'This browser does not allow saving (storage blocked).'; msg.className='msg '+(ok?'ok':'bad'); changed(); }
+  function store(){ NOTES[t]=x; if(!x.n && !noteCount(t)) delete NOTES[t]; var ok=putNotes(); msg.textContent=ok?'Saved in this browser.':'This browser does not allow saving (storage blocked).'; msg.className='msg '+(ok?'ok':'bad'); }
   TASKS.forEach(function(k){
     var l=el('label',null,'<input type="checkbox"><span>'+k[1]+'</span><small></small>'), c=l.firstChild, d=l.lastChild;
     c.checked=!!x[k[0]]; d.textContent=x[k[0]]||'';
@@ -931,41 +943,25 @@ function drawResearch(box, st, changed){
 function drawTable(list){
   var tb=document.getElementById('tbody'); tb.innerHTML='';
   list.forEach(function(x){
-    var r=x.r, st=r.st, smp = (D.meta.sample || (st.man && st.man.length)) ? SAMPLE_TAG : '', warn = st.warn ? ' <span class="warnmark" title="'+esc(st.warn)+'">⚠</span>' : '';
-    var tr=el('tr',{'class':'r'+(r.pass?'':' fail')});
-    var c=r.cats;
-    tr.innerHTML='<td>'+x.rk+'</td><td class="tk">'+esc(st.t)+warn+earnTag(st)+smp+'<small class="nt">'+noteTag(st.t)+'</small></td><td class="hs">'+esc(st.sec||'')+'</td>'+
+    var r=x.r, st=r.st, c=r.cats, smp = (D.meta.sample || (st.man && st.man.length)) ? SAMPLE_TAG : '';
+    var risk=r.flags.filter(function(f){ return f.bad; }).map(function(f){ return f.def.n+' '+fmt(f.v,f.def.u); }).concat(st.warn?[st.warn]:[]);
+    var tr=el('tr',{'class':'r'+(r.pass?'':' fail'), tabindex:'0'});
+    tr.innerHTML='<td>'+x.rk+'</td><td class="tk">'+esc(st.t)+(risk.length?' <span class="warnmark" title="'+esc(risk.join('; '))+'">⚠</span>':'')+
+      '<span class="secsub">'+esc(st.sec||'').replace(/(\s*\(.*)$/,'<span class="par">$1</span>')+'</span>'+earnTag(st)+smp+'</td>'+
       '<td class="score" style="'+colr(r.score)+'">'+(r.score===null?'–':Math.round(r.score))+'</td>'+
-      ['V','G','Q','M'].map(function(k){ return '<td><span class="sc" style="'+colr(c[k])+'">'+(c[k]===null?'–':Math.round(c[k]))+'</span></td>'; }).join('')+
-      '<td>'+flagCell(r.flags)+'</td>'+
-      '<td>'+adxCell(st.adx14)+'</td>'+
-      '<td>'+rsiCell(st.rsi14)+'</td>'+
-      '<td class="hc">'+Math.round(r.cov*100)+'%</td>'+
-      '<td class="el">'+(r.pass ? (r.capped?'<span class="pill ok" style="background:#3a3217;color:var(--warn)">Capped</span>':'<span class="pill ok">Passed</span>') : '<span class="pill no">Eliminated</span> <span style="font-size:11.5px">'+esc(r.fails.join(', '))+'</span>')+'</td>';
-    var det=el('tr',{'class':'det'},'<td colspan="13"></td>');
-    function draw(){ var on=!!OPEN[st.t]; det.style.display=on?'':'none'; if(on && !det.firstChild.innerHTML){ det.firstChild.innerHTML=detailBody(r); drawResearch(det.querySelector('.rsch'), st, function(){ tr.querySelector('.nt').textContent=noteTag(st.t); }); } }
-    tr.onclick=function(){ OPEN[st.t]=!OPEN[st.t]; draw(); };
-    tr.cells[1].insertBefore(starBtn(st.t), tr.cells[1].firstChild);
-    draw(); tb.appendChild(tr); tb.appendChild(det);
-  });
-}
-function drawCards(list){
-  var box=document.getElementById('cards'); box.innerHTML='';
-  list.forEach(function(x){
-    var r=x.r, st=r.st, w=warnings(r), c=r.cats, card=el('div',{'class':'sk'+(r.pass?'':' fail')});
-    var b=el('button',{type:'button','class':'skb'},'<span class="rk1">'+x.rk+'</span><span class="nm1">'+esc(st.t)+((D.meta.sample||(st.man&&st.man.length))?SAMPLE_TAG:'')+'<small>'+esc(String(st.sec||'sector unknown').replace(/\s*\(.*$/,''))+(r.pass?' · <span class="'+(r.capped?'mid':'up')+'">'+(r.capped?'Over sector limit':'Passed')+'</span>':'')+'<span class="nt">'+noteTag(st.t)+'</span></small></span>'+
-      '<span class="sc1" style="'+colr(r.score)+'">'+(r.score===null?'–':Math.round(r.score))+'<small>'+(st.price==null?'no price':'$'+st.price.toFixed(2))+'</small></span>'+
-      (w.length?'<span class="w1'+(r.pass?'':' no')+'">'+(r.pass?'⚠ ':'Eliminated: ')+esc(w[0])+(w.length>1?' <i>+'+(w.length-1)+' more</i>':'')+'</span>':''));
-    var det=el('div');
+      ['V','G','Q','M'].map(function(k){ return '<td style="'+colr(c[k])+'">'+(c[k]===null?'–':Math.round(c[k]))+'</td>'; }).join('')+
+      '<td class="el">'+(r.pass ? (r.capped?'<span class="pill mid">Capped</span><small>over the sector limit</small>':'<span class="pill ok">Passed</span>') : '<span class="pill no">Eliminated</span><small>'+esc(r.fails.join(', '))+'</small>')+'</td>';
+    var det=el('tr',{'class':'det'},'<td colspan="8"></td>'), box=det.firstChild;
     function draw(){
-      var on=!!OPEN[st.t]; det.hidden=!on; b.setAttribute('aria-expanded', String(on));
-      if(on && !det.innerHTML) det.innerHTML='<div class="cats">'+['V','G','Q','M'].map(function(k){ return '<div style="'+colr(c[k])+'"><span>'+CATS[k]+'</span>'+(c[k]===null?'–':Math.round(c[k]))+'</div>'; }).join('')+'</div>'+
-        '<div class="note tm">Trend strength (ADX): '+adxCell(st.adx14)+' · Timing (RSI): '+rsiCell(st.rsi14)+'</div>'+
-        (w.length>1?'<ul class="w1l">'+w.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>':'')+detailBody(r);
-      var rb=det.querySelector('.rsch'); if(rb && !rb.innerHTML) drawResearch(rb, st, function(){ b.querySelector('.nt').textContent=noteTag(st.t); });
+      var on=!!OPEN[st.t]; det.style.display=on?'':'none'; tr.setAttribute('aria-expanded', String(on));
+      if(!on || box.innerHTML) return;
+      box.innerHTML=detailBody(r);
+      box.querySelector('.dtop').appendChild(starBtn(st.t));
+      drawResearch(box.querySelector('.rsch'), st);
     }
-    b.onclick=function(){ OPEN[st.t]=!OPEN[st.t]; draw(); };
-    draw(); card.appendChild(b); card.appendChild(starBtn(st.t)); card.appendChild(det); box.appendChild(card);
+    tr.onclick=function(){ OPEN[st.t]=!OPEN[st.t]; draw(); };
+    tr.onkeydown=function(e){ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); tr.onclick(); } };
+    draw(); tb.appendChild(tr); tb.appendChild(det);
   });
 }
 // record=true only for a check the user asked for: it writes the log and compares with the previous check
@@ -980,8 +976,7 @@ function render(record){
     if(favOnly ? FAV.indexOf(r.st.t)<0 : !r.pass && !S.showFailed) return;
     list.push({r:r, rk:rk});
   });
-  document.getElementById('cards').hidden=!MQ.matches; document.getElementById('tblBox').hidden=MQ.matches;
-  if(MQ.matches) drawCards(list); else drawTable(list);
+  drawTable(list);
   // a redraw must not interrupt someone who is typing a note
   if(fk){ var ta=document.querySelector('[data-note="'+fk+'"]'); if(ta){ ta.focus({preventScroll:true}); ta.setSelectionRange(fp,fp); } }
   renderProf(); renderCmp();
@@ -1109,11 +1104,6 @@ function adxCell(v){
   if(v<20) return '<span class="rsi adx weak">'+r+'<small>sideways</small></span>';
   if(v>=25) return '<span class="rsi adx strong">'+r+'<small>strong trend</small></span>';
   return '<span class="rsi adx">'+r+'</span>';
-}
-function flagCell(fl){
-  var on=fl.filter(function(f){ return f.on; }), bad=on.filter(function(f){ return f.bad; });
-  if(bad.length) return bad.map(function(f){ return '<span class="flag" title="'+esc(f.def.n+' '+fmt(f.v,f.def.u))+'">⚑ '+f.def.s+'</span>'; }).join('');
-  return '<span class="rsi na">'+(on.length && on.every(function(f){ return f.v===null; }) ? 'n/a' : '–')+'</span>';
 }
 var SAMPLE_TAG='<span class="tag">sample</span>';
 function isMan(st,k){ return !!(D.meta.sample || (st.man && st.man.indexOf(k)>=0)); }
@@ -1826,7 +1816,6 @@ $('estSave').onclick=function(){
 $('estDel').onclick=function(){ EST={v:{}}; try{ localStorage.removeItem(EST_STORE); }catch(e){} $('estKey').value=''; refreshFigures(); dirty=true; estStatus(); };
 refreshFigures(); estStatus(); updateEst();
 renderFilters(); renderCrits(); renderMood(); renderLog(); renderScout(); render();
-MQ.addEventListener('change', function(){ render(); });
 // the backtest lives in its own file; the page works without it
 var bt=document.createElement('script'); bt.src='backtest.js';
 bt.onload=function(){ window.initBacktest({scoreStock:scoreStock, rankRows:rankRows, fromSec:fromSec, alpacaKeys:alpacaKeys, liveError:liveError, readResp:readResp, esc:esc, setMsg:setMsg,
