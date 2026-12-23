@@ -4,7 +4,7 @@
    by index.html, so filters, criteria and weights are always the ones on the page. */
 window.initBacktest = function(P){
 'use strict';
-var STORE='hissePuanlayici.backtest', FIRST='2017-01', SPLIT='2020-12', COST=0.001, MIN_GROUP=25;
+var STORE='hissePuanlayici.backtest', RANGE_STORE='hissePuanlayici.backtestRange', MIN_MONTHS=12, SURE_MONTHS=36, FIRST='2017-01', SPLIT='2020-12', COST=0.001, MIN_GROUP=25;
 var COL={pick:'#199e70', spy:'#3987e5', pool:'#c98500'};
 var NAMES={pick:'Your top stocks', spy:'S&P 500 (SPY)', pool:'All stocks that pass the filters'};
 var esc=P.esc;
@@ -162,7 +162,8 @@ function run(H, spy, say){
         if(v.length<MIN_GROUP) return;
         v.sort(function(a,b){ return g*(a.parts[j].v-b.parts[j].v); });
         var h=Math.round(v.length/5), mean=function(a){ return avg(a.map(function(r){ return r.st.next; })); };
-        (crit[p.def.k]=crit[p.def.k]||{n:p.def.n,d:[]}).d.push(mean(v.slice(0,h))-mean(v.slice(-h)));
+        (crit[p.def.k]=crit[p.def.k]||{n:p.def.n,d:[],m:[]}).d.push(mean(v.slice(0,h))-mean(v.slice(-h)));
+        crit[p.def.k].m.push(nx);
       });
     }
     out.push(o);
@@ -179,6 +180,49 @@ function run(H, spy, say){
   });
 }
 
+/* ---------- date range ---------- */
+// The whole test is stored month by month, so another range is only a different cut of it: no new download.
+var range={p:'all'};
+try{ var r0=JSON.parse(localStorage.getItem(RANGE_STORE)); if(r0 && /^(all|12|36|60|own)$/.test(r0.p)) range=r0; }catch(e){}
+function allMonths(){
+  if(cur) return cur.rows.map(function(o){ return o.m; });
+  var a=[], end=addM(new Date().toISOString().slice(0,7),-1); for(var m=addM(FIRST,1);m<=end;m=addM(m,1)) a.push(m); return a;
+}
+// first and last month of the chosen range, inside the months that exist
+function limits(ms){
+  var last=ms[ms.length-1], n=+range.p;
+  if(n) return {from:ms[Math.max(0,ms.length-n)], to:last};
+  if(range.p==='all') return {from:ms[0], to:last};
+  return {from: range.from>ms[0] ? range.from : ms[0], to: range.to && range.to<last ? range.to : last};
+}
+function cut(R){
+  var l=limits(R.rows.map(function(o){ return o.m; })), V={}, k;
+  function inside(m){ return m>=l.from && m<=l.to; }
+  for(k in R) V[k]=R[k];
+  V.rows=R.rows.filter(function(o){ return inside(o.m); });
+  V.whole=V.rows.length===R.rows.length;
+  V.atEnd=l.to===R.rows[R.rows.length-1].m;
+  V.start=addM(l.from,-1); V.crit={};
+  var qm=R.rows.filter(function(o){ return o.q; }).map(function(o){ return o.m; });
+  for(k in R.crit){
+    // results saved before ranges existed have no months here: they match the months with score groups when the counts agree
+    var c=R.crit[k], ms=c.m || (c.d.length===qm.length ? qm : null);
+    if(!ms && !V.whole) continue;
+    var d=ms ? c.d.filter(function(x,i){ return inside(ms[i]); }) : c.d;
+    if(d.length) V.crit[k]={n:c.n, d:d};
+  }
+  return V;
+}
+function drawRange(){
+  var ms=allMonths(), l=limits(ms);
+  document.querySelectorAll('#btRange button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.p===range.p)); });
+  [['btFrom',l.from],['btTo',l.to]].forEach(function(x){ $(x[0]).innerHTML=ms.map(function(m){ return '<option'+(m===x[1]?' selected':'')+'>'+m+'</option>'; }).join(''); });
+}
+function setRange(r){
+  range=r; try{ localStorage.setItem(RANGE_STORE,JSON.stringify(r)); }catch(e){}
+  drawRange(); if(cur) render(cur);
+}
+
 /* ---------- summary numbers ---------- */
 function stats(rows, k){
   var g=1, peak=1, dd=0;
@@ -189,12 +233,12 @@ function tstat(a){ if(a.length<3) return 0; var m=avg(a), s=Math.sqrt(a.reduce(f
 function judge(R){
   var f=function(a,b){ return tstat(R.rows.map(function(o){ return o[a]-o[b]; })); };
   var q=R.rows.filter(function(o){ return o.q; }).map(function(o){ return o.q[0]-o.q[4]; });
-  var halves=[R.rows.filter(function(o){ return o.m<=SPLIT; }), R.rows.filter(function(o){ return o.m>SPLIT; })].filter(function(r){ return r.length; });
-  var both=halves.every(function(r){ return stats(r,'pick').year>stats(r,'pool').year; }), tq=q.length?tstat(q):0, tp=f('pick','pool');
+  var halves=[R.rows.filter(function(o){ return o.m<=SPLIT; }), R.rows.filter(function(o){ return o.m>SPLIT; })].filter(function(r){ return r.length>=MIN_MONTHS; });
+  var two=halves.length===2, both=halves.every(function(r){ return stats(r,'pick').year>stats(r,'pool').year; }), tq=q.length?tstat(q):0, tp=f('pick','pool');
   var ts=f('pick','spy'), t, c;
-  if(tp>=2 && both && tq>0){ c='on'; t='The score helped: your top stocks beat the other stocks that pass the filters, in both halves, by more than luck usually explains.'; }
+  if(tp>=2 && both && tq>0 && R.rows.length>=SURE_MONTHS){ c='on'; t='The score helped: your top stocks beat the other stocks that pass the filters, '+(two?'in both halves, ':'')+'by more than luck usually explains.'; }
   else if(tp<0 || stats(R.rows,'pick').year<stats(R.rows,'pool').year){ c='off'; t='The score showed no benefit: your top stocks did '+(tp<=-2?'clearly':'a little')+' worse than the average stock that passes the filters.'; }
-  else { c='mid'; t='No clear proof: your top stocks did better than the average stock that passes the filters, but '+(both?'the difference is small enough to be luck.':'not in both halves of the test.'); }
+  else { c='mid'; t='No clear proof: your top stocks did better than the average stock that passes the filters, but '+(R.rows.length<SURE_MONTHS?'this range is too short to rule out luck.':both?'the difference is small enough to be luck.':'not in both halves of the test.'); }
   return {c:c, t:t, tp:tp, ts:ts, tq:tq, q:q.length?q.filter(function(x){ return x>0; }).length/q.length:null};
 }
 
@@ -202,13 +246,14 @@ function judge(R){
 function pc(v,d){ return (v>=0?'+':'−')+Math.abs(v*100).toFixed(d===undefined?1:d)+'%'; }
 function cell(v){ return '<td class="'+(v>=0?'up':'down')+'">'+pc(v)+'</td>'; }
 function chart(R){
-  var wide=window.innerWidth>620, W=wide?760:360, H=wide?280:230, L=34, B=24, T=10, r=8, K=['pick','spy','pool'], n=R.rows.length, ser={}, max=1, min=1;
+  var wide=window.innerWidth>620, W=wide?760:360, H=wide?280:230, L=34, B=24, T=10, r=8, K=['pick','spy','pool'], n=R.rows.length, ser={}, max=1, min=1, short=n<=40;
   K.forEach(function(k){ var g=1; ser[k]=[1].concat(R.rows.map(function(o){ g*=1+o[k]; max=Math.max(max,g); min=Math.min(min,g); return g; })); });
   var lo=Math.log(min*0.95), hi=Math.log(max*1.05);
   function X(i){ return L+(W-L-r)*i/n; } function Y(v){ return T+(H-T-B)*(1-(Math.log(v)-lo)/(hi-lo)); }
-  var s='', ticks=[0.25,0.5,1,2,4,8,16,32,64].filter(function(v){ return Math.log(v)>=lo&&Math.log(v)<=hi; });
+  var s='', ticks=(max/min<1.5?[0.7,0.8,0.9,1,1.1,1.2,1.3,1.4]:max/min<3?[0.4,0.6,0.8,1,1.2,1.5,2,2.5]:[0.25,0.5,1,2,4,8,16,32,64]).filter(function(v){ return Math.log(v)>=lo&&Math.log(v)<=hi; });
   ticks.forEach(function(v){ s+='<line x1="'+L+'" x2="'+(W-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#253041"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">$'+v+'</text>'; });
-  R.rows.forEach(function(o,i){ if(o.m.slice(5)==='01' && (wide || +o.m.slice(0,4)%2===0)) s+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+o.m.slice(0,4)+'</text>'; });
+  R.rows.forEach(function(o,i){ var mo=o.m.slice(5);
+    if(short ? (mo==='01'||mo==='07') && i>0 && i<n-1 : mo==='01' && (wide || n<=72 || +o.m.slice(0,4)%2===0)) s+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+(short?o.m:o.m.slice(0,4))+'</text>'; });
   ['pool','spy','pick'].forEach(function(k){ s+='<path fill="none" stroke="'+COL[k]+'" stroke-width="2" stroke-linejoin="round" d="M'+ser[k].map(function(v,i){ return X(i).toFixed(1)+' '+Y(v).toFixed(1); }).join('L')+'"/>'; });
   s+='<line class="btx" y1="'+T+'" y2="'+(H-B)+'" stroke="#8b98a9" visibility="hidden"/>';
   var box=document.createElement('div'); box.className='btchart';
@@ -225,18 +270,24 @@ function chart(R){
   return box;
 }
 function table(head, rows){ return '<div class="tblwrap"><table class="mini"><thead><tr>'+head.map(function(h){ return '<th>'+h+'</th>'; }).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'; }
-function render(R){
+function render(full){
+  var R=cut(full);
+  if(R.rows.length<MIN_MONTHS){
+    $('btTag').className='mood'; $('btTag').textContent='range too short'; $('btCopy').style.display='none';
+    $('btBox').innerHTML='<p class="btv">Choose at least '+MIN_MONTHS+' months.</p><div class="note">The end must be after the start. A few months say nothing about a score.</div>'; return;
+  }
   var j=judge(R), box=$('btBox'), last=R.rows[R.rows.length-1].m, yrs={}, a=stats(R.rows,'pick'), b=stats(R.rows,'spy'), c=stats(R.rows,'pool');
   $('btTag').className='mood '+j.c; $('btTag').textContent={on:'HELPED',mid:'NO PROOF',off:'NO BENEFIT'}[j.c];
   R.rows.forEach(function(o){ (yrs[o.m.slice(0,4)]=yrs[o.m.slice(0,4)]||[]).push(o); });
   function row(n, r){ var p=stats(r,'pick'), s=stats(r,'spy'), q=stats(r,'pool'); return '<tr><td>'+n+'</td>'+cell(p.total)+cell(s.total)+cell(q.total)+'</tr>'; }
-  function yrow(n, r){ if(!r.length) return ''; var p=stats(r,'pick'), s=stats(r,'spy'), q=stats(r,'pool'); return '<tr><td><b>'+n+'</b></td>'+cell(p.year)+cell(s.year)+cell(q.year)+'</tr>'; }
+  function yrow(n, r){ if(r.length<MIN_MONTHS) return ''; var p=stats(r,'pick'), s=stats(r,'spy'), q=stats(r,'pool'); return '<tr><td><b>'+n+'</b></td>'+cell(p.year)+cell(s.year)+cell(q.year)+'</tr>'; }
   var e=R.rows.filter(function(o){ return o.m<=SPLIT; }), l=R.rows.filter(function(o){ return o.m>SPLIT; }), withQ=R.rows.filter(function(o){ return o.q; });
   box.innerHTML='<p class="btv">'+esc(j.t)+'</p><div class="note">'+(j.ts>=2?'They also beat the S&amp;P 500 by more than luck usually explains.':a.year>b.year?'They earned more than the S&amp;P 500, but the difference can be luck.':'They earned less than the S&amp;P 500.')+
-    ' Top '+R.posN+' stocks in equal parts, renewed every month, '+R.start+' to '+last+', dividends included, 0.1% cost per trade for your top stocks.</div>';
+    ' Top '+R.posN+' stocks in equal parts, renewed every month, '+R.rows[0].m+' to '+last+', dividends included, 0.1% cost per trade for your top stocks.</div>';
+  if(!R.whole) box.insertAdjacentHTML('beforeend','<div class="note">You are looking at part of the test. '+(R.rows.length<SURE_MONTHS?'Short ranges depend a lot on luck. ':'')+'Judge the score by “All”.</div>');
   box.appendChild(chart(R));
   var d=document.createElement('div');
-  var h='<h3>Return per year</h3>'+table(['Period','Your top','S&amp;P 500','All passing'],[yrow('Whole test',R.rows),yrow('Up to '+SPLIT.slice(0,4),e),yrow('Since '+(+SPLIT.slice(0,4)+1),l),
+  var h='<h3>Return per year</h3>'+table(['Period','Your top','S&amp;P 500','All passing'],[yrow(R.whole?'Whole test':'This range',R.rows),e.length&&l.length?yrow('Up to '+SPLIT.slice(0,4),e):'',e.length&&l.length?yrow('Since '+(+SPLIT.slice(0,4)+1),l):'',
       '<tr><td>Worst fall from a peak</td>'+cell(a.dd)+cell(b.dd)+cell(c.dd)+'</tr>'].concat(Object.keys(yrs).map(function(y){ return row(y+(yrs[y].length<12?' ('+yrs[y].length+' mo)':''),yrs[y]); })));
   if(withQ.length){
     h+='<h3>Did a higher score mean a higher return?</h3>'+table(['Score group','Return per year'],['Best fifth','Second','Middle','Fourth','Worst fifth'].map(function(n,i){ return '<tr><td>'+n+'</td>'+cell(stats(withQ.map(function(o){ return {x:o.q[i]}; }),'x').year)+'</tr>'; }))+
@@ -256,10 +307,11 @@ function render(R){
   $('btCopy').style.display='';
   if(R.set!==P.settingsKey()) setTimeout(function(){ if(!busy) P.setMsg('btMsg','Settings changed since this test ('+new Date(R.at).toLocaleDateString()+'). Run it again to test the new ones.','bad'); },0);
 }
-function asText(R){
+function asText(full){
+  var R=cut(full);
   var j=judge(R), f=function(n,r){ return r.length ? n+': top '+pc(stats(r,'pick').year)+' | SPY '+pc(stats(r,'spy').year)+' | all passing '+pc(stats(r,'pool').year)+' per year' : ''; };
   var w=R.rows.filter(function(o){ return o.q; });
-  return ['Stock Scorer backtest, '+R.start+' to '+R.rows[R.rows.length-1].m+', top '+R.posN+', max per sector '+R.secMax, j.t, f('Whole',R.rows), f('Early',R.rows.filter(function(o){ return o.m<=SPLIT; })), f('Late',R.rows.filter(function(o){ return o.m>SPLIT; })),
+  return ['Stock Scorer backtest, '+R.rows[0].m+' to '+R.rows[R.rows.length-1].m+', top '+R.posN+', max per sector '+R.secMax, j.t, f(R.whole?'Whole':'This range',R.rows), f('Early',R.rows.filter(function(o){ return o.m<=SPLIT; })), f('Late',R.rows.filter(function(o){ return o.m>SPLIT; })),
     'Worst fall: top '+pc(stats(R.rows,'pick').dd)+' | SPY '+pc(stats(R.rows,'spy').dd)+' | all passing '+pc(stats(R.rows,'pool').dd),
     't: top-all '+j.tp.toFixed(2)+', top-SPY '+j.ts.toFixed(2)+', best-worst fifth '+j.tq.toFixed(2),
     w.length?'Fifths, best to worst: '+[0,1,2,3,4].map(function(i){ return pc(stats(w.map(function(o){ return {x:o.q[i]}; }),'x').year); }).join(', '):'',
@@ -268,12 +320,15 @@ function asText(R){
     'Stocks passing per month: '+Math.min.apply(null,R.rows.map(function(o){ return o.n; }))+' to '+Math.max.apply(null,R.rows.map(function(o){ return o.n; }))+', monthly turnover '+Math.round(avg(R.rows.map(function(o){ return o.turn; }))*100)+'%',
     'Gone companies: '+R.gone+' priced ('+R.goneSeen+' passed the filters at some time), '+R.noPrice+' no price, '+R.misfit+' mismatch, '+R.unknown+' no ticker',
     'By year: '+Object.keys(R.rows.reduce(function(y,o){ y[o.m.slice(0,4)]=1; return y; },{})).map(function(y){ var r=R.rows.filter(function(o){ return o.m.slice(0,4)===y; }); return y+' '+pc(stats(r,'pick').total)+'/'+pc(stats(r,'spy').total)+'/'+pc(stats(r,'pool').total); }).join(', '),
-    'Last picks: '+(R.last||[]).join(', ')].filter(Boolean).join('\n');
+    R.atEnd?'Last picks: '+(R.last||[]).join(', '):''].filter(Boolean).join('\n');
 }
 
 /* ---------- buttons ---------- */
 var busy=false, cur=null;
-try{ cur=JSON.parse(localStorage.getItem(STORE)); if(cur && cur.v===1) render(cur); else cur=null; }catch(e){ cur=null; $('btBox').innerHTML=''; }
+try{ cur=JSON.parse(localStorage.getItem(STORE)); if(cur && cur.v===1){ drawRange(); render(cur); } else cur=null; }catch(e){ cur=null; $('btBox').innerHTML=''; }
+drawRange();
+document.querySelectorAll('#btRange button').forEach(function(b){ b.onclick=function(){ setRange({p:b.dataset.p}); }; });
+$('btFrom').onchange=$('btTo').onchange=function(){ setRange({p:'own', from:$('btFrom').value, to:$('btTo').value}); };
 $('btBtn').onclick=function(){
   if(busy) return; busy=true; var b=this; b.disabled=true;
   function say(t){ P.setMsg('btMsg',t); }
@@ -286,7 +341,7 @@ $('btBtn').onclick=function(){
     return load('https://raw.githubusercontent.com/atlas33/Stock-scorer/main/data/history.json').catch(function(){ return load('data/history.json'); }).catch(function(){ throw fail('The report history could not be loaded. The test works on the GitHub Pages copy: atlas33.github.io/Stock-scorer'); });
   }).then(function(j){ H=j; return loadPrices(H,say); }).then(function(spy){ say('Scoring…'); return run(H,spy,say); }).then(function(R){
     R.set=key; cur=R; try{ localStorage.setItem(STORE,JSON.stringify(R)); }catch(e){}
-    done('Test finished.','ok'); render(R);
+    done('Test finished.','ok'); drawRange(); render(R);
   }).catch(function(e){ done(P.liveError(e||{}),'bad'); });
 };
 $('btCopy').onclick=function(){

@@ -154,6 +154,11 @@ table.mini th:nth-child(2),table.mini td:nth-child(2),table.mini th:nth-child(3)
 table.mini th:first-child,table.mini td:first-child{text-align:left}
 
 /* backtest */
+#btRange button[aria-pressed=true]{border-color:var(--accent2);color:var(--accent2);font-weight:700}
+.btrange{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.btrange button{min-height:40px}
+.btrange label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.btrange select{width:auto;padding-right:30px}
 #btBox th{white-space:normal}
 #btBox h3{font-size:14px;margin:16px 0 4px}
 .btv{font-weight:700;margin:8px 0 4px}
@@ -303,6 +308,8 @@ body.setopen .drawer{transform:none;visibility:visible}
     <summary><h2>7 · Backtest</h2><span class="mood" id="btTag">not run</span></summary>
     <div class="note" style="margin-bottom:8px">Would this score have picked better stocks in the past? The test goes back to 2017. Every month it scores US companies with only the reports that were public on that day, using your filters, criteria and weights, and buys the top of the list. It needs your Alpaca keys and takes a few minutes.</div>
     <div class="btns" style="margin:0 0 6px"><button type="button" class="small" id="btBtn">Run the test</button><button type="button" class="small" id="btCopy" style="display:none">Copy result</button></div>
+    <div class="btrange" id="btRange" role="group" aria-label="Test range"><button type="button" class="small" data-p="12">1 year</button><button type="button" class="small" data-p="36">3 years</button><button type="button" class="small" data-p="60">5 years</button><button type="button" class="small" data-p="all">All</button></div>
+    <div class="btrange"><label>From <select id="btFrom"></select></label><label>To <select id="btTo"></select></label></div>
     <div class="msg" id="btMsg"></div>
     <div id="btBox"></div>
   </details>
