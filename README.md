@@ -6,6 +6,7 @@ Single-page, adjustable stock scoring tool. Open it at https://atlas33.github.io
 - Sections: Market (mood from live prices), Scout (searches US companies outside the list), Filters, Scoring criteria, Risk (position limits), Log (past picks compared with the S&P 500) and Backtest (the score tested on past data).
 - Scout reads `data/universe.json`, built from free SEC EDGAR data by `scripts/build_universe.py`. A GitHub Actions workflow rebuilds it every Saturday.
 - Backtest (`backtest.js`) reads `data/history.json`: SEC reports since 2015 with their filing days, built by `scripts/build_history.py`. It includes companies that have left the market. Prices come from Alpaca in the browser. Past analyst estimates are not available, so those criteria are not tested.
+- The 31 built-in stocks take their company figures and next earnings dates from `data/watchlist.json`, built from the same SEC data by `scripts/build_watchlist.py`. A workflow rebuilds it every weekday. Earnings dates are estimates unless the company has announced them (`CONFIRMED` in the script). Analyst estimates are not in SEC data; they were read by hand and expire after 90 days. With a free Alpha Vantage key (entered in the gear menu, kept in the browser) the page refreshes them about once a week.
 - Settings and the log are saved only in the viewer's own browser.
 - API keys (Alpha Vantage, FMP, Alpaca) are entered in the gear menu and saved only in the viewer's own browser (localStorage). No key or secret is stored in this repository.
 - The page is not investment advice.

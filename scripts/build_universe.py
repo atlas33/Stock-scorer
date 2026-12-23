@@ -206,16 +206,17 @@ def cagr(f):
     return None
 
 
-def company(cik, sub):
+def company(cik, sub, watch=False):
+    """Figures of one company. With watch=True a loss or a missing capex line does not drop the company."""
     j = get(f"/api/xbrl/companyfacts/CIK{cik:010d}.json")
     if not j or "us-gaap" not in j.get("facts", {}):
         return None
     f = Facts(j["facts"])
-    out = figures(f, date.today())
+    out = figures(f, date.today(), watch=watch)
     return out and {"t": sub["t"], "n": sub["n"], "sec": sub["sec"], **out}
 
 
-def figures(f, today, loose=False):
+def figures(f, today, loose=False, watch=False):
     """The numbers of one company from the facts in f, or None when it is unprofitable, stale or incomplete.
 
     loose scales the year-to-date capex to a full year when no annual figure exists.
@@ -229,7 +230,7 @@ def figures(f, today, loose=False):
     a = snapshot(f, end)
     b = snapshot(f, end - timedelta(365))
     sh, sh0, filed = shares(f, end)
-    if None in (a["rev"], a["ni"], a["ocf"], a["ta"], sh) or a["ni"] <= 0 or a["rev"] <= 0:
+    if None in (a["rev"], a["ni"], a["ocf"], a["ta"], sh) or a["rev"] <= 0 or (a["ni"] <= 0 and not watch):
         return None
     # some companies stop tagging a small capex line in quarterly reports: use the last annual figure
     capex_old = a["capex"] is None
@@ -241,10 +242,10 @@ def figures(f, today, loose=False):
         elif ytd:
             y = max(ytd, key=lambda i: (i[1], i[1] - i[0]))
             a["capex"] = y[2] * 365 / (y[1] - y[0]).days
-        else:
+        elif not watch:
             return None
-    fcf = a["ocf"] - a["capex"]
-    if fcf <= 0:
+    fcf = None if a["capex"] is None else a["ocf"] - a["capex"]
+    if not watch and fcf <= 0:
         return None
     dbt, cash = debt(f, end), f.at(CASH, end)
     cash = None if cash is None else cash + (f.at(STI, end) or 0)
@@ -267,13 +268,13 @@ def figures(f, today, loose=False):
         return None if x is None else round(x, n)
     M = 1e6
     out = {"end": end.isoformat(), "filed": filed,
-            "sh": r(sh / M, 3), "ni": r(a["ni"] / M), "fcf": r(fcf / M), "ebitda": r(ebitda / M) if ebitda else None,
+            "sh": r(sh / M, 3), "ni": r(a["ni"] / M), "fcf": r(fcf / M) if fcf is not None else None, "ebitda": r(ebitda / M) if ebitda else None,
             "debt": r(dbt / M) if dbt is not None else None, "cash": r(cash / M) if cash is not None else None,
             "tl": r(liab / M) if liab else None, "z0": r(z0, 3), "roic": r(roic, 1), "cagr": r(cagr(f), 1),
             "pio": piotroski(a, b, sh, sh0), "opm": r(ratio(a["op"], a["rev"]) * 100, 1) if a["op"] is not None else None,
             "dil": r((sh / sh0 - 1) * 100) if sh0 else None,
             "ic": r(ebitda / intr, 1) if ebitda and intr and intr > 0 else None}
-    if capex_old:
+    if capex_old and fcf is not None:
         out["cx"] = 1
     return out
 
