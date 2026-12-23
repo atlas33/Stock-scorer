@@ -1,0 +1,46 @@
+name: Telegram notifications
+
+# Sends a Telegram message when a stock enters the top 10 or an earnings report is near.
+# Repository secrets: ALPACA_KEY, ALPACA_SECRET, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID. Without them the job does nothing.
+on:
+  schedule:
+    - cron: "37 12 * * 1-5"   # weekdays 12:37 UTC (15:37 Turkey), after the watchlist update and before the US market opens
+  workflow_dispatch:          # "Run workflow" always sends the current list
+  pull_request:
+    paths: ["index.html", "backtest.js", "scripts/*notify.js", ".github/workflows/notify.yml"]
+
+permissions:
+  contents: write
+
+concurrency: notify-${{ github.event_name }}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the browser driver
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.66.1
+      - name: Check with made-up prices
+        if: github.event_name == 'pull_request'
+        run: node scripts/test_notify.js
+      - name: Check stocks and send
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/notify.js ${{ github.event_name == 'workflow_dispatch' && '--status' || '' }}
+      - name: Remember what was sent
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          [ -f data/notify-state.json ] || exit 0
+          git add data/notify-state.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update notification state"
+          git pull --rebase
+          git push
