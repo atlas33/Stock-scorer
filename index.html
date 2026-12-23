@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stock Scorer</title>
-<meta name="claude:search" content="Single-page, adjustable stock scoring tool. The user edits filter thresholds, criteria thresholds, directions and weights, then presses Confirm to rank stocks by a 0-100 score. Dark-themed, mobile-friendly stock screener. A colored bar at the top shows whether the US stock market is open, in pre-market or after-hours, or closed, and the next open time in Turkey time. A market mood section, risk limits with a position plan, and a log that compares past picks with the S&P 500. A label above the ranking shows the data date, source and which values are sample or hand-entered. Live price, 200-day average, 30-day dollar volume, ADX and RSI can be fetched from Alpaca with the viewer's own keys. A gear button opens a settings drawer with an API key field and special tools for loading data and copying settings.">
+<meta name="claude:search" content="Single-page, adjustable stock scoring tool. The user edits filter thresholds, criteria thresholds, directions and weights, then presses Check to rank stocks by a 0-100 score. Dark-themed, mobile-friendly stock screener. A colored bar at the top shows whether the US stock market is open, in pre-market or after-hours, or closed, and the next open time in Turkey time. A market mood section, risk limits with a position plan, and a log that compares past picks with the S&P 500. A label above the ranking shows the data date, source and which values are sample or hand-entered. Live price, 200-day average, 30-day dollar volume, ADX and RSI can be fetched from Alpaca with the viewer's own keys. A gear button opens a settings drawer with an API key field and special tools for loading data and copying settings.">
 <style>
 :root{
   --bg:#0b0f14; --panel:#121821; --panel2:#18202b; --line:#253041; --text:#e6edf3; --muted:#8b98a9;
@@ -77,6 +77,14 @@ button{font-family:inherit;cursor:pointer;border-radius:12px;border:1px solid va
 button.small{padding:7px 11px;font-size:13px}
 #go{display:block;width:100%;margin:18px 0 6px;padding:18px;font-size:20px;font-weight:700;letter-spacing:1px;background:linear-gradient(90deg,#20b77a,#2aa7e0);color:#04120c;border:none;box-shadow:0 6px 24px rgba(61,220,151,.25)}
 #go:active{transform:scale(.99)}
+#go{position:relative;overflow:hidden}
+#go span{position:relative}
+#goFill{position:absolute;left:0;top:0;bottom:0;width:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#14805a,#1b6f96);opacity:0}
+#go.busy,#go.done,#go.old{background:var(--panel2);color:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+#go.busy{cursor:progress}
+#go.busy #goFill,#go.done #goFill,#go.old #goFill{opacity:1;transition:transform .25s ease-out}
+#go.old #goFill{background:#8a5a12}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* results */
 #results{scroll-margin-top:64px}
@@ -110,6 +118,24 @@ tr.det td{background:#0f151d;white-space:normal;text-align:left;padding:10px 8px
 .dgrid div span{display:block;color:var(--muted);font-size:11px}
 .dgrid div.na{opacity:.45}
 .dgrid div.dis{opacity:.45;border:1px dashed var(--line)}
+.secsub{display:none}
+.tk .secsub,.mini .secsub{color:var(--muted);font-weight:400;font-size:11px;line-height:1.25;white-space:normal}
+.mini .secsub{display:block}
+.chgbox{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--panel2);border-left:3px solid var(--accent);font-size:14px}
+.chgbox .out{color:#ff8f9b}
+.dcard{max-width:min(760px,calc(100vw - 72px));position:sticky;left:8px}
+.dcard h3{font-size:15px;margin:0 0 8px}
+.dcard h3 small{font-weight:400;color:var(--muted);font-size:12.5px}
+.dcard h4{font-size:12.5px;margin:12px 0 4px;color:var(--accent2)}
+.dcard ul{margin:0;padding-left:18px;font-size:13px}
+.dcard li{margin:2px 0}
+.dcard details{margin-top:12px}
+.dcard summary{cursor:pointer;color:var(--accent2);font-size:13px;padding:6px 0}
+.pt{display:grid;grid-template-columns:minmax(0,1.3fr) 58px minmax(50px,1fr) 74px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}
+.pt>span:nth-child(2),.pt>span:nth-child(4){text-align:right;font-variant-numeric:tabular-nums}
+.pt .trk{height:7px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.pt .trk i{display:block;height:100%;border-radius:4px}
+.pt.na{color:var(--muted)}
 .legend{font-size:12px;color:var(--muted);margin:8px 0 2px}
 
 /* market mood, risk, log */
@@ -154,7 +180,7 @@ button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--panel);border-left:1px solid var(--line);z-index:21;transform:translateX(100%);transition:transform .2s;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom));visibility:hidden}
 body.setopen .shade{display:block}
 body.setopen .drawer{transform:none;visibility:visible}
-@media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+@media (prefers-reduced-motion:reduce){.drawer{transition:none} #go #goFill{transition:none!important}}
 .dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .dhead h2{margin:0}
 .drawer section{border-top:1px solid var(--line);padding:12px 0}
@@ -171,6 +197,7 @@ body.setopen .drawer{transform:none;visibility:visible}
 .livebar .msg{margin:0;flex:1;min-width:200px}
 @media (max-width:620px){
   .hs,.hc{display:none}
+  .tk .secsub{display:block;max-width:92px}
   table{min-width:0;font-size:13px}
   th,td{padding:8px 4px}
   td.el{white-space:normal;min-width:70px}
@@ -192,7 +219,7 @@ body.setopen .drawer{transform:none;visibility:visible}
   <button type="button" id="gear" aria-label="Settings" aria-expanded="false" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13c.04-.33.06-.66.06-1s-.02-.67-.06-1l2.1-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.6-.22l-2.48 1a7.3 7.3 0 0 0-1.73-1l-.38-2.65A.5.5 0 0 0 13.94 2h-4a.5.5 0 0 0-.5.42l-.37 2.65c-.62.25-1.2.59-1.73 1l-2.49-1a.5.5 0 0 0-.6.22l-2 3.46a.5.5 0 0 0 .12.64L4.5 11c-.04.33-.07.67-.07 1s.03.67.07 1l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.12.22.38.3.6.22l2.49-1c.53.41 1.11.75 1.73 1l.37 2.65c.05.24.25.42.5.42h4c.25 0 .45-.18.5-.42l.37-2.65a7.4 7.4 0 0 0 1.73-1l2.49 1c.22.08.48 0 .6-.22l2-3.46a.5.5 0 0 0-.12-.64L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
   </div>
   <h1>Stock <span>Scorer</span></h1>
-  <div class="sub">Change thresholds, directions and weights, then press <b>CONFIRM</b> at the bottom to rank stocks by score. Settings are saved in this browser.</div>
+  <div class="sub">Change thresholds, directions and weights, then press <b>CHECK</b> at the bottom to rank stocks by score. Settings are saved in this browser.</div>
 
   <div class="card note" id="datanote"></div>
 
@@ -255,7 +282,7 @@ body.setopen .drawer{transform:none;visibility:visible}
 
   <details class="card fold">
     <summary><h2>6 · Log</h2><span class="mood" id="logTag">empty</span></summary>
-    <div class="note" style="margin-bottom:8px">Every CONFIRM saves that day's top stocks (one record per day, the last one wins). Later you can see whether the picks beat the S&amp;P 500. The log is saved only in this browser.</div>
+    <div class="note" style="margin-bottom:8px">Every ranking saves that day's top stocks (one record per day, the last one wins). Later you can see whether the picks beat the S&amp;P 500. The log is saved only in this browser.</div>
     <div class="tblwrap" id="logBox"></div>
     <div class="btns"><button type="button" class="small" id="logCopy">Copy log (CSV)</button><button type="button" class="small" id="logClear">Clear log</button></div>
     <div class="msg" id="logMsg"></div>
@@ -275,13 +302,15 @@ body.setopen .drawer{transform:none;visibility:visible}
   </div>
 
   <div class="livebar"><button type="button" class="small" id="liveBtn">⟳ Refresh live prices (Alpaca)</button><span class="msg" id="liveMsg"></span></div>
-  <button id="go">CONFIRM · SORT</button>
+  <button type="button" id="go"><i id="goFill"></i><span id="goTxt">CHECK</span></button>
+  <div id="goSay" class="vh" role="status"></div>
 
   <div class="card" id="results" style="display:none">
     <h2>Ranking</h2>
+    <div class="chgbox" id="chgbox"></div>
     <div class="dlabel" id="dlabel"></div>
     <div class="note" id="rsum"></div>
-    <div class="legend">Val = Valuation · Gro = Growth · Qual = Quality · Mom = price performance vs S&amp;P 500. ⚑ Flags = risk warnings, no points (OPM = low operating margin, Debt = high net debt/EBITDA, Dil = dilution). ADX = trend strength (&lt;20 sideways, ≥25 strong trend) and RSI = timing (&gt;70 overbought, &lt;30 oversold): notes only. Tap a row to see criterion details; swipe the table sideways if columns are cut off. ⚠ = stale or suspect data. <span class="tag">sample</span> = value entered by hand or a placeholder, not taken from the source.</div>
+    <div class="legend">Val = Valuation · Gro = Growth · Qual = Quality · Mom = price performance vs S&amp;P 500. ⚑ Flags = risk warnings, no points (OPM = low operating margin, Debt = high net debt/EBITDA, Dil = dilution). ADX = trend strength (&lt;20 sideways, ≥25 strong trend) and RSI = timing (&gt;70 overbought, &lt;30 oversold): notes only. Tap a row to see where the points come from, weak sides and why the stock may be cheap; swipe the table sideways if columns are cut off. ⚠ = stale or suspect data. <span class="tag">sample</span> = value entered by hand or a placeholder, not taken from the source.</div>
     <div class="tblwrap"><table>
       <thead><tr><th>#</th><th>Stock</th><th class="hs">Sector</th><th>Score</th><th>Val</th><th>Gro</th><th>Qual</th><th>Mom</th><th>Flags</th><th>ADX</th><th>RSI</th><th class="hc">Coverage</th><th>Filter</th></tr></thead>
       <tbody id="tbody"></tbody>
@@ -605,7 +634,63 @@ function colr(sc){
   var h = Math.round(sc*1.2); // 0 red, 120 green
   return 'color:hsl('+h+',80%,62%)';
 }
-function render(){
+function secSub(st, short){ return st.sec ? '<span class="secsub">'+esc(short?st.sec.replace(/\s*\(.*$/,''):st.sec)+'</span>' : ''; }
+
+/* ---------- stock detail: points, weak sides, why it may be cheap ---------- */
+function target(p){ return (p.s.dir==='lt'?'below ':'above ')+fmt(p.s.t,p.def.u); }
+// reasons come only from the numbers on this page; nothing here reads news or company reports
+function cheapReasons(r){
+  var st=r.st, o=[];
+  function has(k){ return typeof st[k]==='number'; }
+  if(r.cats.V===null || r.cats.V<70) return null;
+  if(has('frg') && st.frg<8) o.push('Slow sales growth is expected ('+fmt(st.frg,'%')+' a year).');
+  if(has('frg') && has('cagr') && st.cagr-st.frg>=8) o.push('Growth is expected to slow: '+fmt(st.cagr,'%')+' a year in the past, '+fmt(st.frg,'%')+' ahead.');
+  if(has('feg') && st.feg<8) o.push('Slow profit growth is expected ('+fmt(st.feg,'%')+' a year).');
+  if(/semicond|hardware|energy|material/i.test(st.sec||'')) o.push('Profits in this sector move in cycles. A low P/E can mean that the market expects profits to fall from a peak.');
+  if(has('rs') && st.rs<-10) o.push('The price is '+fmt(-st.rs)+' points behind the S&P 500 (6-12 months), so investors have been selling.');
+  if(has('nde') && st.nde>2) o.push('Debt is high: net debt is '+fmt(st.nde)+' times EBITDA.');
+  if(has('dil') && st.dil>2) o.push('The share count grows '+fmt(st.dil,'%')+' a year, which thins out each share.');
+  if(st.warn) o.push('Data note: '+st.warn+'.');
+  return o;
+}
+function detailCard(r){
+  var st=r.st, sum=0, list=function(a){ return '<ul>'+a.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'; };
+  r.parts.forEach(function(p){ if(p.sc!==null && p.s.w>0) sum+=p.s.w; });
+  var rows=r.parts.filter(function(p){ return p.s.on && p.s.w>0; }).map(function(p){
+    var nm='<span>'+esc(p.def.n)+(isMan(st,p.def.k)?SAMPLE_TAG:'')+'</span>';
+    if(p.sc===null) return '<div class="pt na">'+nm+'<span>n/a</span><span></span><span>no data</span></div>';
+    return '<div class="pt">'+nm+'<span>'+fmt(p.v,p.def.u)+'</span><span class="trk"><i style="width:'+p.sc.toFixed(0)+'%;background:hsl('+Math.round(p.sc*1.2)+',65%,50%)"></i></span><span>'+(p.s.w*p.sc/sum).toFixed(1)+' / '+(p.s.w*100/sum).toFixed(1)+'</span></div>';
+  }).join('');
+  // biggest point losses first
+  var weak=r.parts.filter(function(p){ return p.sc!==null && p.s.w>0 && p.sc<70; }).sort(function(a,b){ return b.s.w*(100-b.sc)-a.s.w*(100-a.sc); }).slice(0,4)
+    .map(function(p){ return p.def.n+' is '+fmt(p.v,p.def.u)+', target '+target(p); });
+  weak=r.fails.map(function(f){ return 'Eliminated by filter: '+f; }).concat(weak, r.flags.filter(function(f){ return f.bad; }).map(function(f){ return 'Risk warning: '+f.def.n+' '+fmt(f.v,f.def.u); }));
+  var ch=cheapReasons(r);
+  return '<div class="dcard"><h3>'+esc(st.t)+' <small>'+esc((st.name?st.name+' · ':'')+(st.sec||'sector unknown'))+' · score '+(r.score===null?'n/a':Math.round(r.score)+' / 100')+'</small></h3>'+
+    rows+
+    '<h4>Weak sides</h4>'+(weak.length?list(weak):'<div class="note">Every criterion with data meets its target.</div>')+
+    '<h4>Why it may be cheap</h4>'+(ch===null?'<div class="note">It does not look cheap by your valuation criteria.</div>':(ch.length?list(ch):'<div class="note">The numbers show no clear reason. Check the news and the latest report.</div>')+'<div class="note">Automatic, from the numbers on this page only. It does not read news or reports.</div>');
+}
+
+/* ---------- what changed since the previous check ---------- */
+var CHECK_STORE='hissePuanlayici.check';
+function renderCheck(rows){
+  var old=null, now={at:Date.now(), custom:!!CUSTOM, all:[], pass:[]}, by={};
+  try{ old=JSON.parse(localStorage.getItem(CHECK_STORE)); }catch(e){}
+  rows.forEach(function(r){ by[r.st.t]=r; now.all.push(r.st.t); if(r.pass) now.pass.push(r.st.t); });
+  try{ localStorage.setItem(CHECK_STORE, JSON.stringify(now)); }catch(e){}
+  var h='<b>'+now.pass.length+' of '+rows.length+' stocks passed</b>';
+  if(!old || !Array.isArray(old.pass) || !!old.custom!==now.custom) h+=' · first check, changes will show from the next one';
+  else{
+    var inn=now.pass.filter(function(t){ return old.pass.indexOf(t)<0; }), out=old.pass.filter(function(t){ return now.pass.indexOf(t)<0; });
+    if(!inn.length && !out.length) h+=' · no change';
+    if(inn.length) h+=' · <b class="up">'+inn.length+' new:</b> '+inn.map(function(t){ return esc(t)+(by[t].st.sec?' ('+esc(by[t].st.sec)+')':''); }).join(', ');
+    if(out.length) h+=' · <b class="out">'+out.length+' out:</b> '+out.map(function(t){ return esc(t)+' ('+esc(by[t]?by[t].fails[0]:'no longer in the data')+')'; }).join(', ');
+    h+='<div class="note">Compared with your previous check, '+esc(fmtTR(new Date(old.at)))+' Turkey time.</div>';
+  }
+  document.getElementById('chgbox').innerHTML=h;
+}
+function render(stay){
   var res=compute(), tb=document.getElementById('tbody'); tb.innerHTML='';
   var rank=0, npass=0, ncap=0;
   res.rows.forEach(function(r){
@@ -616,7 +701,7 @@ function render(){
     var rk = (r.pass && !r.capped) ? (++rank) : '–';
     var tr=el('tr',{'class':'r'+(r.pass?'':' fail')});
     var c=r.cats;
-    tr.innerHTML='<td>'+rk+'</td><td class="tk">'+esc(st.t)+warn+smp+'</td><td class="hs">'+esc(st.sec||'')+'</td>'+
+    tr.innerHTML='<td>'+rk+'</td><td class="tk">'+esc(st.t)+warn+smp+secSub(st)+'</td><td class="hs">'+esc(st.sec||'')+'</td>'+
       '<td class="score" style="'+colr(r.score)+'">'+(r.score===null?'–':Math.round(r.score))+'</td>'+
       ['V','G','Q','M'].map(function(k){ return '<td><span class="sc" style="'+colr(c[k])+'">'+(c[k]===null?'–':Math.round(c[k]))+'</span></td>'; }).join('')+
       '<td>'+flagCell(r.flags)+'</td>'+
@@ -625,10 +710,7 @@ function render(){
       '<td class="hc">'+Math.round(r.cov*100)+'%</td>'+
       '<td class="el">'+(r.pass ? (r.capped?'<span class="pill ok" style="background:#3a3217;color:var(--warn)">Capped</span>':'<span class="pill ok">Passed</span>') : '<span class="pill no">Eliminated</span> <span style="font-size:11.5px">'+esc(r.fails.join(', '))+'</span>')+'</td>';
     var det=el('tr',{'class':'det'}); det.style.display='none';
-    var g='<div class="dgrid">'+r.parts.map(function(p){
-      var cls = !p.s.on ? 'dis' : (p.v===null?'na':'');
-      return '<div class="'+cls+'"><span>'+p.def.n+'</span>'+fmt(p.v,p.def.u)+(isMan(st,p.def.k)?SAMPLE_TAG:'')+' → <b style="'+colr(p.sc)+'">'+(p.sc===null?(p.s.on?'no data':'off'):Math.round(p.sc))+'</b></div>';
-    }).join('')+
+    var g=detailCard(r)+'<details><summary>All values, filters and flags</summary><div class="dgrid">'+
     r.flags.map(function(f){
       return '<div class="'+(!f.on?'dis':(f.v===null?'na':''))+'"><span>⚑ '+f.def.n+' (flag)</span>'+(f.v===null?'n/a':fmt(f.v,f.def.u))+(isMan(st,f.def.k)?SAMPLE_TAG:'')+(!f.on?' · off':f.v===null?'':f.bad?' · <b class="warnmark">warning</b>':' · ok')+'</div>';
     }).join('')+
@@ -639,7 +721,7 @@ function render(){
       var tg=(x[1]==null ? EMPTY[x[2]] : isMan(st,x[2])) ? SAMPLE_TAG : '';
       return '<div class="'+(x[1]==null?'na':'')+'"><span>'+x[0]+'</span>'+(x[1]==null?'n/a':fmt(x[1]))+tg+'</div>';
     }).join('')+'</div>'+
-    '<div class="note" style="margin-top:6px">'+esc(st.sec||'')+' · coverage '+Math.round(r.cov*100)+'% · data date: '+esc(st.date||'?')+(st.warn?' · <span class="warnmark">⚠ '+esc(st.warn)+'</span>':'')+'</div>';
+    '<div class="note" style="margin-top:6px">'+esc(st.sec||'')+' · coverage '+Math.round(r.cov*100)+'% · data date: '+esc(st.date||'?')+(st.warn?' · <span class="warnmark">⚠ '+esc(st.warn)+'</span>':'')+'</div></details></div>';
     det.innerHTML='<td colspan="13">'+g+'</td>';
     tr.onclick=function(){ det.style.display = det.style.display==='none' ? '' : 'none'; };
     tb.appendChild(tr); tb.appendChild(det);
@@ -647,10 +729,11 @@ function render(){
   var t=Math.round(res.tw*10)/10;
   document.getElementById('rsum').innerHTML = '<b>'+STOCKS.length+'</b> stocks scored · <b>'+npass+'</b> passed filters · <b>'+(STOCKS.length-npass)+'</b> eliminated'+
     (ncap?' · <b>'+ncap+'</b> hit the sector cap':'')+' · weight total '+t+'%'+(Math.abs(res.tw-100)>0.05?' (used proportionally)':'');
-  renderLabel(); renderPlan(res.rows); saveLog(res.rows); renderLog();
+  renderCheck(res.rows); renderLabel(); renderPlan(res.rows); saveLog(res.rows); renderLog();
   var box=document.getElementById('results'); box.style.display='';
-  box.scrollIntoView({behavior:'smooth', block:'start'});
+  if(!stay) showResults();
 }
+function showResults(){ document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'}); }
 /* ---------- position plan ---------- */
 function moodFactor(){
   var m=D.meta.live && D.meta.live.mkt;
@@ -674,7 +757,7 @@ function renderPlan(rows){
   note.innerHTML='<b>'+pick.length+'</b> stocks, '+w.toFixed(1)+'% each = <b>'+money(amt*pick.length)+'</b> of '+money(S.acct)+', the rest stays in cash. If every stop is hit, the loss is about <b>'+money(amt*pick.length*S.stopPct/100)+'</b>; a price gap can make it larger. '+mood+' This is arithmetic from your limits, not advice.';
   box.innerHTML='<table class="mini"><thead><tr><th>Stock</th><th>Score</th><th>Amount</th><th>Shares</th><th>Price</th><th>Stop</th></tr></thead><tbody>'+pick.map(function(r){
     var p=r.st.price;
-    return '<tr><td><b>'+esc(r.st.t)+'</b></td><td>'+Math.round(r.score)+'</td><td>'+money(amt)+'</td><td>'+(p?(amt/p).toFixed(2):'n/a')+'</td><td>'+(p?p.toFixed(2):'n/a')+'</td><td>'+(p?(p*(1-S.stopPct/100)).toFixed(2):'n/a')+'</td></tr>';
+    return '<tr><td><b>'+esc(r.st.t)+'</b>'+secSub(r.st,true)+'</td><td>'+Math.round(r.score)+'</td><td>'+money(amt)+'</td><td>'+(p?(amt/p).toFixed(2):'n/a')+'</td><td>'+(p?p.toFixed(2):'n/a')+'</td><td>'+(p?(p*(1-S.stopPct/100)).toFixed(2):'n/a')+'</td></tr>';
   }).join('')+'</tbody></table>'+(pick.some(function(r){ return !r.st.price; })?'<div class="note" style="margin-top:6px">Shares and stop prices need live prices.</div>':'');
 }
 
@@ -710,7 +793,7 @@ function pctCell(v){ return '<span class="'+(v>=0?'up':'down')+'">'+(v>=0?'+':''
 function renderLog(){
   var a=getLog().reverse(), box=document.getElementById('logBox');
   document.getElementById('logTag').textContent=a.length ? a.length+(a.length>1?' days':' day') : 'empty';
-  if(!a.length){ box.innerHTML='<div class="note">No records yet. Press CONFIRM to save the first one.</div>'; return; }
+  if(!a.length){ box.innerHTML='<div class="note">No records yet. Press CHECK to save the first one.</div>'; return; }
   box.innerHTML='<table class="mini"><thead><tr><th>Day · top stocks</th><th>Picks</th><th>S&amp;P 500</th><th>Difference</th></tr></thead><tbody>'+a.slice(0,60).map(function(e){
     var p=logPerf(e);
     return '<tr><td style="white-space:normal"><b>'+esc(e.day)+'</b>'+(e.custom?' <span class="tag">loaded data</span>':'')+'<br><span style="color:var(--muted);font-size:12px">'+esc(e.top.slice(0,5).map(function(x){ return x.t+' '+Math.round(x.s); }).join(', '))+(e.top.length>5?' +'+(e.top.length-5):'')+'</span></td>'+
@@ -808,13 +891,14 @@ function marketMood(acc){
   return {mood: ck[0].ok && n>=3 ? 'on' : n<=1 ? 'off' : 'mid', checks:ck, spy:last, day:spy[spy.length-1].t.slice(0,10)};
 }
 // daily bars for many symbols: all US exchanges (SIP) first, IEX when the account does not allow SIP
-function getBars(a, syms, start, end, adj, frame){
+function getBars(a, syms, start, end, adj, frame, got){
   function get(feed, token, acc){
     var url='https://data.alpaca.markets/v2/stocks/bars?symbols='+encodeURIComponent(syms.join(','))+'&timeframe='+(frame||'1Day')+'&start='+start+'&end='+end+'&limit=10000&adjustment='+adj+'&feed='+feed+(token?'&page_token='+encodeURIComponent(token):'');
     return fetch(url,{headers:{'APCA-API-KEY-ID':a.key,'APCA-API-SECRET-KEY':a.sec}}).then(readResp).then(function(x){
       if(!x.ok){ var e=new Error('http'); e.kind='http'; e.status=x.status; e.body=x.t; throw e; }
       var b=(x.j&&x.j.bars)||{};
       for(var k in b) acc[k]=(acc[k]||[]).concat(b[k]);
+      if(got){ var n=0; for(var q in acc) n+=acc[q].length; got(n); }
       return (x.j && x.j.next_page_token) ? get(feed, x.j.next_page_token, acc) : acc;
     });
   }
@@ -930,14 +1014,17 @@ function renderScout(){
     return '<tr><td style="white-space:normal"><b>'+esc(r.t)+'</b> <span style="color:var(--muted);font-size:11.5px">'+esc(r.n)+' · '+esc(r.sec)+' · $'+r.mc.toFixed(1)+'B · coverage '+Math.round(r.cov*100)+'%</span>'+(r.fl.length?' <span class="warnmark" style="font-size:11.5px">⚑ '+esc(r.fl.join(', '))+'</span>':'')+'</td><td class="score" style="'+colr(r.s)+'">'+Math.round(r.s)+'</td><td>'+f(r.pe)+'</td><td>'+f(r.pfcf)+'</td><td>'+f(r.roic,'%',0)+'</td><td>'+(r.rs===null?'n/a':pctCell(r.rs))+'</td></tr>';
   }).join('')+'</tbody></table><div class="note" style="margin-top:6px">P/E uses past profit. “One-off profit” = net profit is higher than EBITDA, so P/E looks too low. “Older capex” = free cash flow uses the last annual investment figure. vs S&amp;P = average 6 and 12 month return above SPY, in points. The numbers are computed from raw reports and can differ from finance sites; check a stock before you act on it.</div>':'<div class="note">No company passed all filters.</div>');
 }
-function fetchLive(){
+// say(x) reports how much of the price download has arrived, 0 to 1
+function fetchLive(say){
   var a; try{ a=alpacaKeys(); }catch(e){ return Promise.reject(e); }
   var syms=[]; STOCKS.forEach(function(st){ if(syms.indexOf(st.t)<0) syms.push(st.t); });
   // market funds, plus logged stocks that are no longer in the list
   var extra=[]; ['SPY'].concat(SECT).forEach(function(k){ if(syms.indexOf(k)<0) extra.push(k); });
   getLog().forEach(function(e){ e.top.forEach(function(x){ if(syms.indexOf(x.t)<0 && extra.indexOf(x.t)<0) extra.push(x.t); }); });
   var end=new Date(Date.now()-16*60000).toISOString(), start=new Date(Date.now()-400*86400000).toISOString();
-  return getBars(a, syms.concat(extra), start, end, 'split').then(function(r){
+  // 400 calendar days hold about 275 trading days
+  var want=(syms.length+extra.length)*275;
+  return getBars(a, syms.concat(extra), start, end, 'split', null, say && function(n){ say(Math.min(1,n/want)); }).then(function(r){
     var v={}, miss=[], old={};
     for(var q in r.acc) r.acc[q].sort(function(p,w){ return p.t<w.t?-1:1; });
     var spc=closes(r.acc.SPY||[]), m6=ret(spc,126), m12=ret(spc,252);
@@ -960,11 +1047,11 @@ function liveSummary(L){
   return 'Live: '+n+'/'+(n+L.missing.length)+' stocks · '+(L.feed==='sip'?'all US exchanges (SIP), 15-min delayed':'IEX only')+' · '+fmtTR(new Date(L.at))+' Turkey time';
 }
 var liveBusy=false;
-function doLive(){
+function doLive(say){
   if(liveBusy) return Promise.reject(new Error('busy'));
   liveBusy=true;
   var m=document.getElementById('liveMsg'); m.className='msg'; m.textContent='Fetching live data from Alpaca…';
-  return fetchLive().then(function(L){
+  return fetchLive(say).then(function(L){
     liveBusy=false; m.className='msg ok'; m.textContent=liveSummary(L)+(L.missing.length?' · no data: '+L.missing.join(', '):'');
     return L;
   }, function(e){
@@ -1224,10 +1311,32 @@ $('setApply').onclick=function(){
 };
 $('setReset').onclick=function(){ S=defaults(); save(); renderFilters(); renderCrits(); setMsg('setMsg','All thresholds, weights and options are back to defaults.','ok'); };
 
+// The button fills while it works: price download up to 90%, ranking to 100%.
+var goBusy=false;
 document.getElementById('go').onclick=function(){
+  if(goBusy) return; goBusy=true;
+  var b=this, fill=$('goFill'), txt=$('goTxt'), at=0, goal=0, timer=null;
   var a=getApi(), L=D.meta.live;
-  if(a && a.prov==='alpaca' && a.key && a.sec && (!L || L.mkt===undefined || Date.now()-L.at>15*60000)) doLive().then(render, render);
-  else render();
+  var live=!!(a && a.prov==='alpaca' && a.key && a.sec && (!L || L.mkt===undefined || Date.now()-L.at>15*60000));
+  function show(x){ at=x; fill.style.transform='scaleX('+x+')'; txt.textContent='CHECKING… '+Math.round(x*100)+'%'; }
+  function finish(ok){
+    clearInterval(timer); show(1);
+    setTimeout(function(){
+      try{ render(true); }
+      finally{
+        b.className=ok?'done':'old'; txt.textContent=ok?'DONE ✓':'DONE · PRICES NOT UPDATED'; $('goSay').textContent=ok?'Ranking ready.':'Ranking ready, but prices were not updated.';
+        setTimeout(showResults, ok?600:1500);
+        setTimeout(function(){ b.className=''; b.removeAttribute('aria-busy'); fill.style.transform=''; txt.textContent='CHECK'; goBusy=false; }, ok?1500:3500);
+      }
+    }, 350);
+  }
+  b.className='busy'; b.setAttribute('aria-busy','true'); $('goSay').textContent=live?'Getting prices.':'Ranking.';
+  show(0);
+  if(!live){ setTimeout(function(){ finish(true); }, 60); return; }
+  // between answers from the server the bar creeps on, but never past the next 45% step
+  goal=0.45;
+  timer=setInterval(function(){ show(at+(goal-at)*0.04); }, 100);
+  doLive(function(x){ var y=Math.max(at,x*0.9); goal=Math.min(0.9,y+0.45); show(y); }).then(function(){ finish(true); }, function(){ finish(false); });
 };
 document.getElementById('liveBtn').onclick=function(){
   doLive().then(function(){ if(document.getElementById('results').style.display!=='none') render(); }, function(){});
