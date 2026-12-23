@@ -219,6 +219,9 @@ button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .prof{display:flex;gap:6px;margin:0 0 6px}
 .prof button{flex:1;min-height:44px;padding:6px 4px}
 .prof button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.view{margin:0 0 8px}
+.view>summary{min-height:36px;line-height:36px;margin:0}
+.view>summary span{color:var(--warn)}
 .shows{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;margin:4px 0 6px}
 #cmpBtn{min-height:44px;margin-left:auto}
 #cmp{margin:0 0 12px;padding:12px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
@@ -318,12 +321,15 @@ table.rank{min-width:0;table-layout:fixed}
     </div>
     <div class="rstat" id="rstat"></div>
     <div class="chgbox" id="chgbox" hidden></div>
-    <div class="shows">
+    <details class="view">
+      <summary>View options<span id="viewTag"></span></summary>
+      <div class="shows">
       <label class="showf"><input type="checkbox" id="showFailed" checked> Show eliminated</label>
       <label class="showf"><input type="checkbox" id="favOnly" aria-label="Show favorites only"> ★ only</label>
       <button type="button" class="small" id="cmpBtn" aria-expanded="false" aria-controls="cmp">Compare</button>
     </div>
-    <div id="cmp" hidden></div>
+      <div id="cmp" hidden></div>
+    </details>
     <table class="rank">
       <colgroup><col class="c1"><col><col class="c3"><col class="c4"><col class="c4"><col class="c6"><col class="c4"><col class="c8"></colgroup>
       <thead><tr><th>#</th><th>Stock</th><th>Score</th><th>Val</th><th>Gro</th><th>Qual</th><th>Mom</th><th>Filter</th></tr></thead>
@@ -337,11 +343,11 @@ table.rank{min-width:0;table-layout:fixed}
     <div id="moodBox"></div>
   </details>
 
-  <div class="card" id="planCard">
-    <h2>Position plan</h2>
+  <details class="card fold" id="planCard">
+    <summary><h2>Position plan</h2><span class="mood" id="planTag"></span></summary>
     <div class="note" id="planNote"></div>
     <div class="tblwrap" id="planBox"></div>
-  </div>
+  </details>
   </div>
 
   <div class="pane" role="tabpanel" id="pane-scout" aria-labelledby="tab-scout" hidden>
@@ -468,7 +474,7 @@ table.rank{min-width:0;table-layout:fixed}
   </details>
   </div>
 
-  <div class="note" style="margin-top:14px">This page is not investment advice. It only ranks stocks by the criteria you choose. Data was compiled by hand from the web and may contain errors. Verify data at the source before trading.</div>
+  <div class="note" style="margin-top:14px">Not investment advice. Data may contain errors: check it at the source before trading.</div>
 </div>
 
 
@@ -986,6 +992,8 @@ function render(record){
     list.push({r:r, rk:rk});
   });
   drawTable(list);
+  // a closed options row must not hide that part of the list is missing
+  document.getElementById('viewTag').textContent=favOnly?' · only ★ shown':S.showFailed?'':' · eliminated stocks hidden';
   // a redraw must not interrupt someone who is typing a note
   if(fk){ var ta=document.querySelector('[data-note="'+fk+'"]'); if(ta){ ta.focus({preventScroll:true}); ta.setSelectionRange(fp,fp); } }
   renderProf(); renderCmp();
@@ -1041,8 +1049,10 @@ function renderPlan(rows){
   var mood= S.useMood!=='1' ? 'Market mood is ignored (Risk setting).' : !mk ? 'Market mood is unknown without live prices, so amounts are not reduced.' :
     mk.mood==='on' ? 'Market is RISK-ON: full amounts.' : mk.mood==='mid' ? 'Market is on CAUTION: amounts are halved.' : 'Market is RISK-OFF: no new buys.';
   if(!pick.length || w<=0){
+    document.getElementById('planTag').textContent='no buys';
     box.innerHTML=''; note.innerHTML=(w<=0&&fac===0 ? '<b>'+mood+'</b>' : !pick.length ? '<b>No stock passes the filters with a score of '+S.minScore+' or more.</b>' : '<b>Amounts are zero. Check the Risk settings.</b>'); return;
   }
+  document.getElementById('planTag').textContent=pick.length+(pick.length>1?' stocks':' stock')+' · '+money(amt*pick.length);
   note.innerHTML='<b>'+pick.length+'</b> stocks, '+w.toFixed(1)+'% each = <b>'+money(amt*pick.length)+'</b> of '+money(S.acct)+', the rest stays in cash. If every stop is hit, the loss is about <b>'+money(amt*pick.length*S.stopPct/100)+'</b>; a price gap can make it larger. '+mood+' This is arithmetic from your limits, not advice.';
   box.innerHTML='<table class="mini"><thead><tr><th>Stock</th><th>Score</th><th>Amount</th><th>Shares</th><th>Price</th><th>Stop</th></tr></thead><tbody>'+pick.map(function(r){
     var p=r.st.price;
