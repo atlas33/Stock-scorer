@@ -318,6 +318,15 @@ body.setopen .drawer{transform:none;visibility:visible}
   </section>
 
   <section>
+    <h3>Analyst estimates (optional)</h3>
+    <div class="note">Forward P/E, PEG, the two forward growth criteria and sharper earnings dates come from Alpha Vantage. A free key (alphavantage.co/support/#api-key) is enough. It allows 25 requests a day, so the first full update takes two days; after that each stock is refreshed about once a week while you use the page. The key and the numbers stay in this browser.</div>
+    <label class="fl" for="estKey">Alpha Vantage key</label>
+    <div class="keyrow"><input type="password" id="estKey" autocomplete="off" spellcheck="false" placeholder="paste your key"></div>
+    <div class="btns"><button type="button" class="small" id="estSave">Save and update</button><button type="button" class="small" id="estDel">Delete</button></div>
+    <div class="msg" id="estMsg"></div>
+  </section>
+
+  <section>
     <h3>Special · Load data</h3>
     <div class="note">Paste JSON in this page's format ({"meta":{…},"stocks":[…]}) or CSV with a header row using the field names (t, sec, date, peg, fpe, pfcf, eve, frg, feg, cagr, roic, pio, opm, nde, dil, ic, z, mc, vol, fcf, eps, price, sma200, vol30, rsi14, adx14, rs, warn). Loaded data is saved in this browser and replaces the built-in data until you go back.</div>
     <textarea id="dataIn" spellcheck="false" placeholder="paste JSON or CSV"></textarea>
@@ -603,7 +612,7 @@ function rankRows(rows){
 }
 function earnCells(st){
   var e=st.earn, t=earnText(st);
-  return (e && t ? '<div><span>Next earnings'+(e.est?' (estimate, ± 1 week)':' (announced)')+'</span>'+esc(e.d)+'</div>' : '<div class="na"><span>Next earnings</span>n/a</div>')+
+  return (e && t ? '<div><span>Next earnings'+(e.cal?' (calendar, may change)':e.est?' (estimate, ± 1 week)':' (announced)')+'</span>'+esc(e.d)+'</div>' : '<div class="na"><span>Next earnings</span>n/a</div>')+
     (st.end?'<div><span>Last reported quarter ended</span>'+esc(st.end)+'</div>':'')+
     (st.edate?'<div><span>Analyst estimates read on</span>'+esc(st.edate)+'</div>':'');
 }
@@ -781,7 +790,7 @@ function refreshFigures(){
     var g= x && x.at0 && x.day0===h.date ? x.price/x.at0 : 1;
     ['mc','fpe','peg','pfcf','eve'].forEach(function(k){ st[k]= h[k]==null ? null : h[k]*g; });
     ['frg','feg','cagr','roic','pio','opm','nde','dil','ic','fcf','eps'].forEach(function(k){ st[k]=h[k]; });
-    st.date=h.date; st.edate=h.date; st.warn=h.warn;
+    st.date=h.date; st.edate=h.date; st.warn=h.warn; st.av=false;
     st.z= h.z;
     if(w && w.end){
       // without a live price, use the market cap of the hand-read page
@@ -791,9 +800,75 @@ function refreshFigures(){
       st.date=D.meta.watch.asof; st.end=w.end;
     } else if(h.hwarn) st.warn=h.hwarn;
     st.earn=(w && w.earn)||null;
-    if(old){ st.fpe=st.peg=st.frg=st.feg=null; }
+    var e=EST.v[st.t], ea=e ? daysSince(e.day) : null, c=EST.cal && EST.cal.by[st.t];
+    // a date the company announced wins over the calendar, the calendar wins over last year's date
+    if(c && c>=new Date().toISOString().slice(0,10) && (!st.earn || (st.earn.est && c>st.earn.last))) st.earn={d:c, est:true, last:st.earn?st.earn.last:'', cal:true};
+    var px= x ? x.price : w && w.end ? h.mc*1000/w.sh : null, fpe= e && ea<=HAND_DAYS && px ? px/e.eps : null;
+    // an EPS in another currency or share unit gives a P/E far from the hand-read one: ignore it
+    if(fpe!==null && fpe>0 && (h.fpe==null || (fpe<h.fpe*g*3 && fpe>h.fpe*g/3))){
+      st.fpe=fpe; st.frg=e.rg; st.feg=e.eg; st.peg= e.eg>0 ? fpe/e.eg : null; st.edate=e.day; st.av=true;
+      if(st.earn && st.earn.last>e.day) st.warn=(st.warn?st.warn+'; ':'')+'analyst estimates were read before the last earnings report';
+    }
+    else if(old){ st.fpe=st.peg=st.frg=st.feg=null; }
     else if(st.earn && st.earn.last>h.date) st.warn=(st.warn?st.warn+'; ':'')+'analyst estimates were read before the last earnings report';
   });
+}
+/* ---------- analyst estimates (Alpha Vantage, the viewer's own free key) ---------- */
+var EST_STORE='hissePuanlayici.est', EST_DAILY=24, EST_FRESH=7, EST={v:{}};
+try{ var es0=JSON.parse(localStorage.getItem(EST_STORE)); if(es0 && es0.v) EST=es0; }catch(e){}
+function saveEst(){ try{ localStorage.setItem(EST_STORE, JSON.stringify(EST)); return true; }catch(e){ return false; } }
+// next-12-month EPS and next-year growth from the fiscal-year estimates
+function parseEst(j){
+  var today=new Date().toISOString().slice(0,10);
+  var fy=j.estimates.filter(function(x){ return /fiscal year/i.test(x.horizon); }).map(function(x){ return {d:x.date, e:num(x.eps_estimate_average), r:num(x.revenue_estimate_average)}; })
+    .filter(function(x){ return x.e!==null; }).sort(function(a,b){ return a.d<b.d?-1:1; });
+  var i=0; while(i<fy.length && fy[i].d<today) i++;
+  var a=fy[i], b=fy[i+1]; if(!a) return null;
+  var left=Math.min(1,(Date.parse(a.d)-Date.parse(today))/DAY/365);
+  var p= b ? a : fy[i-1], q= b || a;   // growth: the later year against the year before it
+  function gr(m,n){ return m>0 && n!==null ? (n/m-1)*100 : null; }
+  return {day:today, eps: b ? a.e*left+b.e*(1-left) : a.e, eg: p?gr(p.e,q.e):null, rg: p?gr(p.r,q.r):null};
+}
+function estMsg(t,c){ var m=document.getElementById('estMsg'); m.textContent=t; m.className='msg'+(c?' '+c:''); }
+function estStatus(){
+  if(!EST.key) return estMsg('No key saved. Hand-read estimates are used until they are '+HAND_DAYS+' days old.');
+  var n=STOCKS.filter(function(st){ return st.av; }).length;
+  estMsg('Estimates in use for '+n+' of '+STOCKS.length+' stocks. Requests today: '+(EST.day===new Date().toISOString().slice(0,10)?EST.n:0)+' of '+EST_DAILY+'.','ok');
+}
+var estBusy=false;
+function updateEst(){
+  if(CUSTOM || estBusy || !EST.key) return;
+  estBusy=true;
+  var today=new Date().toISOString().slice(0,10), jobs=[], url='https://www.alphavantage.co/query?apikey='+encodeURIComponent(EST.key)+'&function=';
+  if(EST.day!==today){ EST.day=today; EST.n=0; }
+  if(!EST.cal || daysSince(EST.cal.day)>=3) jobs.push(null);
+  STOCKS.filter(function(st){ var e=EST.v[st.t], d=e||(EST.no||{})[st.t]; return !d || daysSince(d.day)>=EST_FRESH; })
+    .sort(function(a,b){ var p=(EST.v[a.t]||{}).day||'', q=(EST.v[b.t]||{}).day||''; return p<q?-1:p>q?1:0; }).forEach(function(st){ jobs.push(st.t); });
+  function end(bad){
+    estBusy=false; saveEst(); refreshFigures(); estStatus(); if(bad) estMsg(bad,'bad');
+  }
+  function next(){
+    if(!jobs.length || EST.n>=EST_DAILY) return end();
+    var t=jobs.shift(); EST.n++;
+    estMsg('Updating analyst estimates… '+(t||'earnings calendar'));
+    fetch(url+(t ? 'EARNINGS_ESTIMATES&symbol='+encodeURIComponent(t) : 'EARNINGS_CALENDAR&horizon=3month')).then(readResp).then(function(x){
+      if(!EST.key){ estBusy=false; return; }
+      if(t){
+        if(x.j && Array.isArray(x.j.estimates)){
+          var e=parseEst(x.j);
+          if(e) EST.v[t]=e; else (EST.no=EST.no||{})[t]={day:today};
+        } else if(x.j && !Object.keys(x.j).length) (EST.no=EST.no||{})[t]={day:today};
+        else return end('Alpha Vantage: '+x.t.replace(/\s+/g,' ').split(EST.key).join('••••').slice(0,200));
+      } else if(/^symbol,/.test(x.t)){
+        var by={}, my={}, hd=x.t.split(/\r?\n/,1)[0].split(','), di=hd.indexOf('reportDate')-hd.length; STOCKS.forEach(function(st){ my[st.t]=1; });
+        // count columns from the end: a company name can contain a comma
+        x.t.split(/\r?\n/).slice(1).forEach(function(l){ var c=l.split(','), k=c[0].replace('-','.'), d=c[c.length+di]; if(my[k] && /^\d{4}-\d\d-\d\d$/.test(d) && (!by[k] || d<by[k])) by[k]=d; });
+        EST.cal={day:today, by:by};
+      } else return end('Alpha Vantage: '+x.t.replace(/\s+/g,' ').split(EST.key).join('••••').slice(0,200));
+      saveEst(); setTimeout(next, 1300);   // the free key allows about one request per second
+    }).catch(function(){ end('Could not reach Alpha Vantage (network or browser blocked the request).'); });
+  }
+  next();
 }
 function applyWatch(j){
   if(CUSTOM || !j || !Array.isArray(j.stocks) || !j.asof) return false;
@@ -816,7 +891,7 @@ function earnText(st){
 function earnTag(st){
   var n=earnIn(st), t=earnText(st);
   if(!t || n>EARN_WARN) return '';
-  return ' <span class="tag earn" title="'+esc(st.earn.d+(st.earn.est?', estimated from last year\'s date, can be off by a week':', announced by the company'))+'">'+t+'</span>';
+  return ' <span class="tag earn" title="'+esc(st.earn.d+(st.earn.cal?', from the Alpha Vantage calendar, may still change':st.earn.est?', estimated from last year\'s date, can be off by a week':', announced by the company'))+'">'+t+'</span>';
 }
 // the scheduled update is pushed by a workflow, which does not rebuild GitHub Pages: read the repository copy first
 function loadRepo(file){
@@ -1067,10 +1142,11 @@ function renderLabel(){
   }
   var WT=D.meta.watch, late=0;
   if(WT){
+    var nav=STOCKS.filter(function(st){ return st.av; }).length;
     var ns=STOCKS.filter(function(st){ return st.end; }), rest=STOCKS.filter(function(st){ return !st.end; }).map(function(st){ return st.t; });
     late=STOCKS.filter(function(st){ return daysSince(st.edate)>HAND_DAYS; }).length;
     h += '<span class="tag real">SEC</span> <b>P/FCF, EV/EBITDA, ROIC, past growth, margins, debt, Piotroski, Altman Z:</b> official company reports, checked '+esc(WT.asof)+' (every weekday) · '+ns.length+' stocks'+(rest.length?' · not available for '+esc(rest.join(', '))+', older hand-read values are used':'')+'<br>';
-    h += '<b>PEG, forward P/E and analyst growth estimates</b> are not in SEC reports. They were read by hand'+(LV?' and follow the live price':'')+'. After '+HAND_DAYS+' days they are dropped and their weight is redistributed.'+(late?' <span class="warnmark">⚠ Dropped now for '+late+' of '+STOCKS.length+' stocks.</span>':'')+'<br>';
+    h += '<b>PEG, forward P/E and analyst growth estimates</b> are not in SEC reports. '+(nav?'Alpha Vantage supplies them for '+nav+' of '+STOCKS.length+' stocks (growth = next fiscal year); the rest were read by hand':'They were read by hand')+(LV?' and follow the live price':'')+'. '+(nav?'':'A free Alpha Vantage key in ⚙ refreshes them. ')+'After '+HAND_DAYS+' days they are dropped and their weight is redistributed.'+(late?' <span class="warnmark">⚠ Dropped now for '+late+' of '+STOCKS.length+' stocks.</span>':'')+'<br>';
   } else if(LV) h += '<b>Fundamentals</b> (PEG, P/E, P/FCF, ROIC, growth, margins, debt, Piotroski, Altman Z): the SEC file could not be loaded, hand-read values are used. ';
   h += '<b>'+(WT?'Hand-read values':LV?'Fundamentals date':'Data date')+':</b> '+esc(D.meta.asofLabel||D.meta.asof||'?')+(D.meta.loaded?'':' <span style="color:var(--muted)">(some pages older, see ⚠)</span>')+' · <b>Source:</b> '+esc(D.meta.source)+' · '+STOCKS.length+' stocks';
   if(!D.meta.sample){
@@ -1338,6 +1414,15 @@ document.getElementById('w100').onclick=function(){
   S.crits.forEach(function(s){ if(s.on) s.w=Math.round(s.w*100/t*10)/10; });
   save(); renderCrits();
 };
+$('estKey').value=EST.key||'';
+$('estSave').onclick=function(){
+  var k=$('estKey').value.trim(); if(!k){ estMsg('Paste a key first.','bad'); return; }
+  if(CUSTOM){ estMsg('Estimates are used only with the built-in data.','bad'); return; }
+  EST.key=k; if(!saveEst()){ estMsg('This browser does not allow saving (storage blocked).','bad'); return; }
+  updateEst();
+};
+$('estDel').onclick=function(){ EST={v:{}}; try{ localStorage.removeItem(EST_STORE); }catch(e){} $('estKey').value=''; refreshFigures(); estStatus(); };
+refreshFigures(); estStatus(); updateEst();
 renderFilters(); renderCrits(); renderMood(); renderLog(); renderScout();
 })();
 </script>
