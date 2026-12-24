@@ -1,4 +1,4 @@
-{"asof":"2026-12-23","source":"SEC EDGAR XBRL (data.sec.gov)","stocks":[
+{"asof":"2026-12-24","source":"SEC EDGAR XBRL (data.sec.gov)","stocks":[
 {"t":"MU","n":"MICRON TECHNOLOGY INC","end":"2026-12-03","filed":"2026-12-18","sh":1146.0,"ni":126940.0,"fcf":90979.0,"ebitda":155853.0,"debt":4744.0,"cash":71404.0,"tl":81088.0,"z0":3.892,"roic":61.0,"cagr":44.3,"pio":8,"opm":79.7,"dil":0.7,"ic":4870.4,"earn":{"d":"2027-03-17","est":true,"last":"2026-12-17"}},
 {"t":"STRL","n":"STERLING INFRASTRUCTURE, INC.","end":"2026-09-30","filed":"2026-10-29","sh":31.071,"ni":554.33,"fcf":471.3,"ebitda":882.3,"debt":95.27,"cash":216.94,"tl":1927.04,"z0":2.54,"roic":38.6,"cagr":15.2,"pio":8,"opm":18.2,"dil":0.36,"ic":null,"earn":{"d":"2027-02-24","est":true,"last":"2026-10-28"}},
 {"t":"NVDA","n":"NVIDIA CORP","end":"2026-10-25","filed":"2026-12-09","sh":24186.0,"ni":226257.0,"fcf":148723.0,"ebitda":243280.0,"debt":32371.0,"cash":29089.0,"tl":105522.0,"z0":4.597,"roic":66.8,"cagr":68.3,"pio":4,"opm":66.1,"dil":-1.21,"ic":303.7,"earn":{"d":"2027-02-24","est":true,"last":"2026-11-17"}},
